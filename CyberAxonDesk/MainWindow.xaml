@@ -1,0 +1,322 @@
+<Window x:Class="CyberAxonDesk.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:CyberAxonDesk"
+        Title="CyberAxon Desk" Icon="Assets/app.ico" Width="1320" Height="840" MinWidth="1180" MinHeight="760"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
+        FontFamily="{StaticResource Body}" FontSize="13.5"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="42" ResizeBorderThickness="6" CornerRadius="0"
+                      GlassFrameThickness="0,0,0,1" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+  <Grid x:Name="Root" Background="{StaticResource Backdrop}">
+
+    <!-- ============ Title bar ============ -->
+    <DockPanel Height="42" VerticalAlignment="Top">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <Button x:Name="LangButton" Style="{StaticResource TitleBtn}" Width="NaN" Click="Language_Click" Margin="0,0,4,0"
+                    ToolTip="{x:Static local:L.LanguageTitle}" AutomationProperties.Name="{x:Static local:L.LanguageTitle}">
+                <StackPanel Orientation="Horizontal" Margin="12,0">
+                    <TextBlock Text="&#xE774;" FontFamily="{StaticResource Icons}" FontSize="12" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="LangCode" Margin="7,0,0,0" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Button Style="{StaticResource CaptionBtn}" Content="&#xE921;" Click="Minimize_Click"
+                    ToolTip="{x:Static local:L.Minimize}" AutomationProperties.Name="{x:Static local:L.Minimize}"/>
+            <Button x:Name="MaxButton" Style="{StaticResource CaptionBtn}" Content="&#xE922;" Click="Maximize_Click"
+                    ToolTip="{x:Static local:L.Maximize}" AutomationProperties.Name="{x:Static local:L.Maximize}"/>
+            <Button Style="{StaticResource CloseBtn}" Content="&#xE8BB;" Click="Close_Click"
+                    ToolTip="{x:Static local:L.CloseToTray}" AutomationProperties.Name="{x:Static local:L.CloseToTray}"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
+            <!-- RayCue wordmark (white, transparent ground) -->
+            <Image Source="Assets/raycue-wordmark.png" Height="15" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                   AutomationProperties.Name="RayCue"/>
+        </StackPanel>
+    </DockPanel>
+
+    <Grid Margin="18,46,18,18">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="340"/>
+            <ColumnDefinition Width="18"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition x:Name="LibraryGap" Width="18"/>
+            <ColumnDefinition x:Name="LibraryColumn" Width="300"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ============ Left: the device ============ -->
+        <ContentControl Style="{StaticResource Card}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="CYBERAXON  D3" Style="{StaticResource Heading}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{StaticResource Faint}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="StatusText" Margin="8,0,0,0" Style="{StaticResource Label}" TextWrapping="Wrap" MaxWidth="250"/>
+                    </StackPanel>
+
+                    <!-- Device drawing after the official app's, in its green. The 12 cells are the key grid of the touchscreen. -->
+                    <Viewbox Margin="-4,22,-4,0" Stretch="Uniform">
+                        <Grid x:Name="Device" Width="392" Height="182" RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform><RotateTransform x:Name="DeviceTurn" Angle="0"/></Grid.RenderTransform>
+                            <Canvas>
+                                <Rectangle Canvas.Left="1" Canvas.Top="1" Width="386" Height="180" RadiusX="16" RadiusY="16"
+                                           Stroke="{StaticResource Green}" StrokeThickness="1.6" Fill="#0E0CC955"/>
+                                <Rectangle Canvas.Left="386" Canvas.Top="40" Width="5" Height="96" RadiusX="2" RadiusY="2" Stroke="{StaticResource Green}" StrokeThickness="1.2"/>
+                                <Path Stroke="{StaticResource GreenDim}" StrokeThickness="1.4"
+                                      Data="M34,11 H192 C196,11 196,21 199,21 C202,21 202,11 206,11 H350 Q376,11 376,37 V80 C376,84 368,84 368,89 C368,94 376,94 376,98 V145 Q376,171 350,171 H206 C202,171 202,161 199,161 C196,161 196,171 192,171 H34 Q12,171 12,149 V33 Q12,11 34,11 Z"/>
+                                <Rectangle Canvas.Left="28" Canvas.Top="31" Width="152" Height="120" RadiusX="13" RadiusY="13" Stroke="{StaticResource GreenDim}" StrokeThickness="1.4"/>
+                                <Rectangle Canvas.Left="38" Canvas.Top="40" Width="132" Height="102" RadiusX="8" RadiusY="8" Stroke="{StaticResource Green}" StrokeThickness="1.6" Fill="#E6000000"/>
+                                <Path Stroke="{StaticResource GreenDim}" StrokeThickness="1.4"
+                                      Data="M232,38 H254 Q259,38 263,41 L271,47 Q275,50 280,50 H330 Q338,50 343,55 L350,61 Q354,65 354,71 V136 Q354,146 344,146 H232 Q222,146 222,136 V48 Q222,38 232,38 Z"/>
+                                <Path Stroke="{StaticResource GreenDim}" StrokeThickness="1" Opacity="0.6"
+                                      Data="M234,44 H252 Q256,44 259,46 L268,53 Q272,56 278,56 H328 Q335,56 339,60 L345,66 Q348,69 348,74 V134 Q348,140 342,140 H234 Q228,140 228,134 V50 Q228,44 234,44 Z"/>
+                            </Canvas>
+                            <!-- The touchscreen key grid: 4 columns x 3 rows -->
+                            <UniformGrid x:Name="DeviceKeys" Columns="4" Rows="3" Width="124" Height="94"
+                                         HorizontalAlignment="Left" VerticalAlignment="Top" Margin="42,44,0,0"/>
+                            <!-- What the screen shows when it is not on the keys: the screensaver or the GIF -->
+                            <Border x:Name="DeviceScreen" Width="124" Height="94" Margin="42,44,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                    CornerRadius="4" Background="Black" ClipToBounds="True" Visibility="Collapsed">
+                                <Grid>
+                                    <TextBlock x:Name="DeviceScreenGlyph" Style="{StaticResource Glyph}" FontSize="20" Foreground="{StaticResource GreenDim}" HorizontalAlignment="Center"/>
+                                    <Image x:Name="DeviceScreenImage" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Viewbox>
+                    <TextBlock x:Name="ScreenCaption" Margin="0,10,0,0" Style="{StaticResource Hint}" HorizontalAlignment="Center" TextAlignment="Center"/>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Border x:Name="RayCueWarning" Visibility="Collapsed" Background="{StaticResource WarnSoft}" CornerRadius="10" Padding="12,10" Margin="0,0,0,12">
+                        <DockPanel>
+                            <TextBlock Text="&#xE7BA;" Style="{StaticResource Glyph}" Foreground="{StaticResource Warn}" VerticalAlignment="Top" Margin="0,1,10,0"/>
+                            <StackPanel>
+                                <TextBlock Text="{x:Static local:L.RayCueRunning}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Text}"/>
+                                <Button Style="{StaticResource GhostBtn}" HorizontalAlignment="Left" Margin="-8,4,0,0" Click="CloseRayCue_Click"
+                                        Foreground="{StaticResource Warn}" Content="{x:Static local:L.CloseRayCue}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <TextBlock x:Name="VersionText" Style="{StaticResource Hint}" FontSize="11"/>
+                </StackPanel>
+
+                <StackPanel Margin="0,22,0,0">
+                    <TextBlock Text="{x:Static local:L.Orientation}" Style="{StaticResource Section}"/>
+                    <Border Style="{StaticResource SegmentTrack}">
+                        <UniformGrid Columns="2">
+                            <RadioButton x:Name="PortsLeft" Style="{StaticResource Segment}" GroupName="Orient" Checked="Orientation_Checked" Content="{x:Static local:L.PortsLeft}"/>
+                            <RadioButton x:Name="PortsRight" Style="{StaticResource Segment}" GroupName="Orient" Checked="Orientation_Checked" Content="{x:Static local:L.PortsRight}"/>
+                        </UniformGrid>
+                    </Border>
+
+                    <DockPanel Margin="0,20,0,0">
+                        <TextBlock x:Name="BrightnessValue" DockPanel.Dock="Right" Style="{StaticResource Label}" FontWeight="SemiBold" Foreground="{StaticResource Text}"/>
+                        <TextBlock Text="{x:Static local:L.BrightnessTitle}" Style="{StaticResource Section}" Margin="0,0,0,4"/>
+                    </DockPanel>
+                    <DockPanel>
+                        <TextBlock Text="&#xE706;" DockPanel.Dock="Left" Style="{StaticResource Glyph}" FontSize="11" Foreground="{StaticResource Faint}" Margin="0,0,10,0"/>
+                        <TextBlock Text="&#xE706;" DockPanel.Dock="Right" Style="{StaticResource Glyph}" FontSize="16" Foreground="{StaticResource Muted}" Margin="10,0,0,0"/>
+                        <Slider x:Name="BrightnessSlider" Style="{StaticResource PlainSlider}" Minimum="5" Maximum="100" TickFrequency="5"
+                                ValueChanged="Brightness_Changed" AutomationProperties.Name="{x:Static local:L.BrightnessTitle}"/>
+                    </DockPanel>
+                    <TextBlock Text="{x:Static local:L.BrightnessHint}" Style="{StaticResource Hint}" Margin="2,6,0,0"/>
+
+                    <TextBlock Text="{x:Static local:L.StartScreen}" Style="{StaticResource Section}" Margin="0,20,0,8"/>
+                    <Border Style="{StaticResource SegmentTrack}">
+                        <UniformGrid Columns="3">
+                            <RadioButton x:Name="StartSaver" Style="{StaticResource Segment}" Padding="6,6" GroupName="Start" Checked="StartScreen_Checked" Content="{x:Static local:L.Screensaver}"/>
+                            <RadioButton x:Name="StartKeys" Style="{StaticResource Segment}" GroupName="Start" Checked="StartScreen_Checked" Content="{x:Static local:L.KeysTab}"/>
+                            <RadioButton x:Name="StartGif" Style="{StaticResource Segment}" GroupName="Start" Checked="StartScreen_Checked" Content="GIF"/>
+                        </UniformGrid>
+                    </Border>
+                    <TextBlock Text="{x:Static local:L.StartScreenHint}" Style="{StaticResource Hint}" Margin="2,8,0,0"/>
+
+                    <DockPanel Margin="0,22,0,0">
+                        <ToggleButton x:Name="AutoStart" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="AutoStart_Click" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{x:Static local:L.StartWithWindows}"/>
+                        <StackPanel>
+                            <TextBlock Text="{x:Static local:L.StartWithWindows}" FontSize="13"/>
+                            <TextBlock Text="{x:Static local:L.StartWithWindowsHint}" Style="{StaticResource Hint}" Margin="0,2,12,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </DockPanel>
+        </ContentControl>
+
+        <!-- ============ Centre: keys, screensavers, GIF ============ -->
+        <ContentControl Grid.Column="2" Style="{StaticResource Card}" Padding="24,14,24,20">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top">
+                    <TextBlock x:Name="ModeNote" DockPanel.Dock="Right" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,0,8"
+                               Text="{x:Static local:L.TabFollowsDevice}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="TabKeys" Style="{StaticResource Tab}" GroupName="Tabs" Checked="Tab_Checked" Content="{x:Static local:L.KeysTab}"/>
+                        <RadioButton x:Name="TabSaver" Style="{StaticResource Tab}" GroupName="Tabs" Checked="Tab_Checked" Content="{x:Static local:L.ScreensaversTab}"/>
+                        <RadioButton x:Name="TabGif" Style="{StaticResource Tab}" GroupName="Tabs" Checked="Tab_Checked" Content="GIF"/>
+                    </StackPanel>
+                </DockPanel>
+                <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource Line}" Margin="0,0,0,18"/>
+
+                <!-- Message line shared by every page -->
+                <Border x:Name="Toast" DockPanel.Dock="Bottom" Visibility="Collapsed" Background="{StaticResource Raised}" CornerRadius="9"
+                        BorderBrush="{StaticResource LineStrong}" BorderThickness="1" Padding="12,9" Margin="0,14,0,0">
+                    <DockPanel>
+                        <TextBlock x:Name="ToastGlyph" Style="{StaticResource Glyph}" Margin="0,0,10,0" Foreground="{StaticResource Neon}"/>
+                        <TextBlock x:Name="ToastText" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+
+                <Grid>
+                    <!-- Keys -->
+                    <DockPanel x:Name="KeysPage">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Style="{StaticResource GhostBtn}" Click="AddPage_Click" ToolTip="{x:Static local:L.AddPage}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE710;" Style="{StaticResource Glyph}" FontSize="12"/>
+                                        <TextBlock Text="{x:Static local:L.AddPage}" Margin="7,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="RemovePageButton" Style="{StaticResource GhostBtn}" Click="RemovePage_Click" ToolTip="{x:Static local:L.RemovePage}" Margin="4,0,0,0">
+                                    <TextBlock Text="&#xE74D;" Style="{StaticResource Glyph}" FontSize="13"/>
+                                </Button>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{x:Static local:L.Page}" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <Border Style="{StaticResource SegmentTrack}">
+                                    <StackPanel x:Name="PageButtons" Orientation="Horizontal"/>
+                                </Border>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <!-- Key editor -->
+                        <Border x:Name="Inspector" DockPanel.Dock="Bottom" Background="{StaticResource Raised}" CornerRadius="12" Padding="18,16"
+                                BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,16,0,0" MinHeight="150">
+                            <Grid>
+                                <TextBlock x:Name="InspectorEmpty" Style="{StaticResource Hint}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           TextAlignment="Center" Text="{x:Static local:L.SelectKeyHint}"/>
+                                <DockPanel x:Name="InspectorBody" Visibility="Collapsed">
+                                    <!-- Preview and look -->
+                                    <StackPanel DockPanel.Dock="Left" Width="104" Margin="0,0,22,0">
+                                        <Border CornerRadius="14" Background="Black" Width="96" Height="96" HorizontalAlignment="Left">
+                                            <Image x:Name="InspectorPreview" Width="96" Height="96" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        </Border>
+                                        <Button Style="{StaticResource GhostBtn}" Margin="-8,8,0,0" HorizontalAlignment="Left" Click="KeyImage_Click">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xEB9F;" Style="{StaticResource Glyph}" FontSize="12"/>
+                                                <TextBlock Text="{x:Static local:L.ChangeIcon}" Margin="7,0,0,0" FontSize="12"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="ResetIconButton" Style="{StaticResource GhostBtn}" Margin="-8,0,0,0" HorizontalAlignment="Left" Click="KeyImageReset_Click">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE7A7;" Style="{StaticResource Glyph}" FontSize="12"/>
+                                                <TextBlock Text="{x:Static local:L.DefaultIcon}" Margin="7,0,0,0" FontSize="12"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+
+                                    <DockPanel>
+                                        <DockPanel DockPanel.Dock="Top">
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostBtn}" Click="RemoveKey_Click" VerticalAlignment="Top">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE74D;" Style="{StaticResource Glyph}" FontSize="12"/>
+                                                    <TextBlock Text="{x:Static local:L.ClearKey}" Margin="7,0,0,0" FontSize="12"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border Width="30" Height="30" CornerRadius="8" Background="{StaticResource NeonSoft}">
+                                                    <TextBlock x:Name="InspectorGlyph" Style="{StaticResource Glyph}" Foreground="{StaticResource Neon}" HorizontalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="InspectorTitle" Style="{StaticResource Title}"/>
+                                                    <TextBlock x:Name="InspectorCategory" Style="{StaticResource Hint}" FontSize="11"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,14,0,0">
+                                            <StackPanel x:Name="InspectorFields"/>
+                                        </ScrollViewer>
+                                    </DockPanel>
+                                </DockPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- The 12 keys, laid out like the device -->
+                        <Viewbox Stretch="Uniform" StretchDirection="Both" MaxHeight="420">
+                            <Border Background="#0B0B0C" CornerRadius="22" Padding="18" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                                <UniformGrid x:Name="KeyGrid" Columns="4" Rows="3"/>
+                            </Border>
+                        </Viewbox>
+                    </DockPanel>
+
+                    <!-- Screensavers: the three slots on top, the gallery of pictures already used below -->
+                    <DockPanel x:Name="SaverPage" Visibility="Collapsed">
+                        <TextBlock DockPanel.Dock="Top" Text="{x:Static local:L.ScreensaversIntro}" Style="{StaticResource Hint}" FontSize="13" Margin="0,0,0,18"/>
+                        <UniformGrid x:Name="SaverSlots" DockPanel.Dock="Top" Columns="3" VerticalAlignment="Top" Margin="-8,0"/>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,26,0,10">
+                            <TextBlock x:Name="SaverGalleryHint" DockPanel.Dock="Right" Style="{StaticResource Hint}" VerticalAlignment="Bottom"/>
+                            <TextBlock Text="{x:Static local:L.Gallery}" Style="{StaticResource Section}" Margin="0"/>
+                        </DockPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" AllowDrop="True" Drop="SaverGallery_Drop" DragOver="GalleryDragOver">
+                            <WrapPanel x:Name="SaverGallery" Margin="-5,0"/>
+                        </ScrollViewer>
+                    </DockPanel>
+
+                    <!-- GIF: the animation on the device, the gallery of GIFs already used below -->
+                    <DockPanel x:Name="GifPage" Visibility="Collapsed">
+                        <TextBlock DockPanel.Dock="Top" Text="{x:Static local:L.GifIntro}" Style="{StaticResource Hint}" FontSize="13" Margin="0,0,0,18"/>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" VerticalAlignment="Top">
+                            <Border x:Name="GifDrop" Width="320" Height="240" CornerRadius="12" Background="Black" BorderBrush="{StaticResource LineStrong}" BorderThickness="1"
+                                    AllowDrop="True" Drop="Gif_Drop" DragOver="FileDragOver">
+                                <Grid>
+                                    <Border x:Name="GifPreviewSurface" CornerRadius="11"/>
+                                    <StackPanel x:Name="GifPlaceholder" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <TextBlock Text="&#xE714;" Style="{StaticResource Glyph}" FontSize="30" Foreground="{StaticResource Faint}" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="{x:Static local:L.DropGif}" Style="{StaticResource Hint}" Margin="0,10,0,0" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <StackPanel Margin="24,4,0,0" Width="260">
+                                <TextBlock Text="{x:Static local:L.CurrentGif}" Style="{StaticResource Section}"/>
+                                <TextBlock x:Name="GifInfo" TextWrapping="Wrap" Style="{StaticResource Label}"/>
+                                <ProgressBar x:Name="GifProgress" Margin="0,16,0,0" Visibility="Collapsed"/>
+                                <TextBlock x:Name="GifStatus" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
+                                <TextBlock Text="{x:Static local:L.GifNotes}" Style="{StaticResource Hint}" Margin="0,18,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,26,0,10">
+                            <TextBlock DockPanel.Dock="Right" Text="{x:Static local:L.GifGalleryHint}" Style="{StaticResource Hint}" VerticalAlignment="Bottom"/>
+                            <TextBlock Text="{x:Static local:L.Gallery}" Style="{StaticResource Section}" Margin="0"/>
+                        </DockPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" AllowDrop="True" Drop="GifGallery_Drop" DragOver="GalleryDragOver">
+                            <WrapPanel x:Name="GifGallery" Margin="-5,0"/>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Grid>
+            </DockPanel>
+        </ContentControl>
+
+        <!-- ============ Right: action library ============ -->
+        <ContentControl x:Name="Library" Grid.Column="4" Style="{StaticResource Card}" Padding="16,18,10,18">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{x:Static local:L.Actions}" Style="{StaticResource Title}" Margin="4,0,0,4"/>
+                <TextBlock DockPanel.Dock="Top" Text="{x:Static local:L.ActionsHint}" Style="{StaticResource Hint}" Margin="4,0,6,12"/>
+                <Grid DockPanel.Dock="Top" Margin="0,0,6,12">
+                    <TextBox x:Name="Search" TextChanged="Search_Changed" Padding="32,7,9,7"/>
+                    <TextBlock Text="&#xE721;" Style="{StaticResource Glyph}" FontSize="12" Foreground="{StaticResource Faint}" Margin="12,0,0,0" IsHitTestVisible="False"/>
+                    <TextBlock x:Name="SearchPlaceholder" Text="{x:Static local:L.SearchActions}" Foreground="{StaticResource Faint}" Margin="33,0,0,0"
+                               VerticalAlignment="Center" IsHitTestVisible="False"/>
+                </Grid>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                    <StackPanel x:Name="LibraryList"/>
+                </ScrollViewer>
+            </DockPanel>
+        </ContentControl>
+    </Grid>
+  </Grid>
+</Window>

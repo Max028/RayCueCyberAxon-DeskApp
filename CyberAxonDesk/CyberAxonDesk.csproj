@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Only for the notification-area icon (NotifyIcon). -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>CyberAxonDesk</AssemblyName>
+    <RootNamespace>CyberAxonDesk</RootNamespace>
+    <Product>CyberAxon Desk</Product>
+    <AssemblyTitle>CyberAxon Desk</AssemblyTitle>
+    <!-- Beta until it has run for a while on more PCs: the footer reads "CyberAxon Desk beta 0.5.0" -->
+    <Version>0.5.0-beta</Version>
+    <Description>Unofficial control app for the RayCue CyberAxon D3 dock</Description>
+    <Company>Max028</Company>
+    <Authors>Max028 and contributors</Authors>
+    <Copyright>Copyright (c) 2026 Max028 and contributors. MIT License.</Copyright>
+    <!-- Keep local folder names out of the binaries. -->
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=CyberAxonDesk</PathMap>
+    <!-- Portable single-file build: dotnet publish -c Release -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- Fast start: no decompression of the bundle at every launch, and code precompiled for x64. -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <TieredPGO>true</TieredPGO>
+    <DebugType>none</DebugType>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WinForms brings global usings that clash with WPF names. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico;Assets\logo.png;Assets\raycue-wordmark.png;Assets\Fonts\Orbitron-Bold.ttf" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,62 @@
+# CyberAxon Desk — notes for Claude (and other assistants)
+
+Unofficial Windows app (C#/WPF, .NET 9, single exe) for the touchscreen of the **RayCue CyberAxon D3** dock: key pages
+and actions, three screensavers, the GIF, brightness, orientation. It replaces the official RayCue app (a rebranded
+Mirabox Stream Dock 3.10). Read [README.md](README.md) for features and [docs/protocol.md](docs/protocol.md) for
+everything known about the device before touching device code.
+
+## Likely task: making another model work (the CyberAxon D5)
+
+Follow [docs/porting-a-new-model.md](docs/porting-a-new-model.md). The user owns the hardware and does the physical
+steps (tapping, swiping, watching the screen, pressing the dock's button); you run the tools and read the results.
+Work in this order: identify (read-only) → try the D3 commands → capture the official app → verify each finding with
+`tools/d3tool.py raw …` → only then change app code. Ask the user what the screen did after each step; the device
+rarely answers over USB.
+
+## Device safety (non-negotiable)
+
+- **Never run, script or imitate the firmware updater** (`FirmwareUpgradeTool.exe` in the RayCue folder) or anything
+  sent near it. No firmware writes, ever.
+- Before sending anything to the device, tell the user what will be sent and what they should see; for uploads, say
+  which slot gets overwritten. Prefer slot 3 for experiments.
+- One program on the device at a time: CyberAxon Desk and the RayCue app must be closed before tools run (end the RayCue
+  app in Task Manager: closing it normally turns the screen off). Capturing the RayCue app is the exception.
+- Uploads are slow on purpose (see protocol.md: 3 s after `LOG`, 8 s before `STP`, GIF in windows of 8 packets).
+  Do not "optimise" timings without testing on the device; too fast corrupted the D3's screensaver slots.
+- A frozen screen: `python tools/d3tool.py unstick`, else ask the user to press the dock's button twice and twice again.
+- USB captures contain every device on the PC: keep them local, never paste them whole into issues or commits.
+
+## Code map
+
+| Area | Files |
+| :--- | :--- |
+| Wire format, replies | `CyberAxonDesk/Device/D3Protocol.cs` |
+| HID open/read/write (Win32, no packages), accepted IDs | `CyberAxonDesk/Device/D3Transport.cs` |
+| Connection, keep-alive, set-up, uploads, touch → tap | `CyberAxonDesk/Device/D3Device.cs` |
+| Images, GIF decoding, MJPEG .mov writer | `CyberAxonDesk/Media/` |
+| Key model, actions, rendering | `CyberAxonDesk/Keys/` |
+| UI | `CyberAxonDesk/MainWindow.xaml(.cs)`, `Theme.xaml` |
+| Strings (Italian + English, `T(it, en)`) | `CyberAxonDesk/L.cs` — every visible string goes here |
+| Settings (portable, next to the exe) | `CyberAxonDesk/AppSettings.cs` — `ExtraDevices` is the opt-in for untested models |
+| Installer (Inno Setup, per user) | `installer/CyberAxonDesk.iss` |
+| Investigation tools | `tools/` (see docs/porting-a-new-model.md) |
+
+## Build and check
+
+```powershell
+cd CyberAxonDesk
+dotnet build -c Debug                                   # must stay at 0 warnings, 0 errors
+bin\Debug\net9.0-windows\win-x64\CyberAxonDesk.exe --screenshot=shot.png --tab=keys|saver|gif [--select=n] [--lang=en]
+dotnet publish -c Release                               # then: ISCC installer\CyberAxonDesk.iss
+```
+
+`--screenshot` renders the window to a PNG without opening the device: use it to check UI changes, and look at it.
+The app is single-instance: close the running copy (tray → Exit) before starting another or building over its exe.
+
+## Conventions
+
+- Match the existing style: small classes, comments that say *why* (often a device finding with its evidence).
+- No new dependencies for the app; Win32 through P/Invoke as in `D3Transport.cs`.
+- Never send anything to the device on exit (the screen must stay on).
+- Record every new device fact in `docs/protocol.md` with how it was verified.
+- Commits and pull requests only when the user asks.

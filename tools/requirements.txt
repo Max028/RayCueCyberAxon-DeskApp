@@ -1,0 +1,5 @@
+# For tools/d3tool.py (hidapi, pillow) and for disassembling around tools/find_commands.py results (capstone).
+# hid_caps.py, find_commands.py and decode_capture.py need no packages (decode_capture.py needs Wireshark's tshark).
+hidapi
+pillow
+capstone

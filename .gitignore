@@ -1,0 +1,29 @@
+﻿# Build output
+bin/
+obj/
+dist/
+publish/
+*.exe
+*.zip
+
+# User data written next to the exe (settings)
+CyberAxonData/
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# USB captures hold every device of the PC: never commit them
+*.pcap
+*.pcapng
+decoded*/
+
+# Python
+__pycache__/
+.venv/

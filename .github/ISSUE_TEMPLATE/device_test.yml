@@ -1,0 +1,60 @@
+name: Device test report
+description: You own a CyberAxon D3 or D5 (or another RayCue / Mirabox dock)? Tell us what works. Every report helps, even a short one.
+title: "Device test: "
+labels: [help wanted]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        CyberAxon Desk was tested on one CyberAxon D3 (USB `0600:3002`). The D5 is sold as the same dock with a
+        real-time display instead of keys; it is **off by default** and is opened only after you add its ID
+        (README → *CyberAxon D5*). If the screen gets stuck, the dock's button turns it off and on again.
+        If the app does not recognise your device, the hardware ID alone already helps. Tick what you checked; leave the rest empty.
+  - type: dropdown
+    id: model
+    attributes:
+      label: Model
+      options:
+        - CyberAxon D3
+        - CyberAxon D5
+        - Another dock (name it below)
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware ID of the MI_00 input device
+      description: Device Manager → Human Interface Devices / USB input device with MI_00 → Details → Hardware IDs.
+      placeholder: "USB\\VID_0600&PID_3002&MI_00"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: CyberAxon Desk version
+      placeholder: "beta 0.5.0"
+    validations:
+      required: true
+  - type: checkboxes
+    id: detection
+    attributes:
+      label: Detection
+      options:
+        - label: Status says Connected (or "experimental model" with the ID you added)
+  - type: checkboxes
+    id: controls
+    attributes:
+      label: What works on the device
+      options:
+        - label: Screen brightness slider
+        - label: Orientation (screen left / right)
+        - label: Screensaver upload (and swiping between the three)
+        - label: GIF upload (the device restarts and plays it)
+        - label: Key icons shown, and a tap runs the action
+        - label: The app follows swipes between screens
+        - label: The chosen start screen shows when the app opens and when the screen comes back on
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything wrong or surprising?
+      description: What the screen shows, error messages (copy the text), screenshots or photos. For the D5, describe the real-time display.

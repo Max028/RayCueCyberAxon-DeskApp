@@ -1,0 +1,47 @@
+name: Bug report
+description: Something in CyberAxon Desk (beta) does not work as it should.
+title: "Bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks: this is a beta, and reports are how it gets better. If the D3's screen froze, press the dock's button
+        twice (off) and twice again (on) before anything else. Please do not attach raw USB captures (`.pcap`): they
+        contain every USB device of your PC.
+  - type: input
+    id: version
+    attributes:
+      label: CyberAxon Desk version
+      description: Bottom of the left panel.
+      placeholder: "beta 0.5.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: model
+    attributes:
+      label: Device
+      options:
+        - CyberAxon D3
+        - CyberAxon D5 (experimental)
+        - No device connected
+    validations:
+      required: true
+  - type: checkboxes
+    id: raycue
+    attributes:
+      label: Other software
+      options:
+        - label: The official RayCue app was not running (Task Manager)
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what the app and the D3's screen did instead. Screenshots or photos help.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2"
