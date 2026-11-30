@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using CyberAxonDesk.Device;
 using Microsoft.Win32;
@@ -23,6 +24,15 @@ public sealed class AppSettings
     /// Empty by default, so only the D3 is ever opened. Also accepted once from the command line: --device=VVVV:PPPP.
     /// </summary>
     public List<string> ExtraDevices { get; set; } = [];
+
+    /// <summary>OBS Studio's WebSocket server (OBS → Tools → WebSocket Server Settings); 4455 is OBS's default port. 127.0.0.1 rather than "localhost": Windows tries ::1 first and takes ~2 s per refused loopback attempt.</summary>
+    public string ObsAddress { get; set; } = "127.0.0.1";
+    public int ObsPort { get; set; } = 4455;
+    /// <summary>Encrypted with DPAPI for this Windows user (Keys.Secret), never stored in clear.</summary>
+    public string ObsPassword { get; set; } = "";
+
+    /// <summary>Action groups the user folded in the library (category ids).</summary>
+    public List<string> CollapsedCategories { get; set; } = [];
 
     /// <summary>The extra devices from settings.json and the command line, parsed; malformed entries are skipped.</summary>
     public IReadOnlyList<(ushort Vid, ushort Pid)> ExtraDeviceIds()
@@ -58,6 +68,10 @@ public sealed class AppSettings
             s.Brightness = Math.Clamp(s.Brightness, MinBrightness, 100);
             if (s.StartScreen is not ("screensaver" or "keys" or "gif")) s.StartScreen = "screensaver";
             s.ExtraDevices ??= [];
+            s.CollapsedCategories ??= [];
+            if (string.IsNullOrWhiteSpace(s.ObsAddress)) s.ObsAddress = "127.0.0.1";
+            if (s.ObsPort is < 1 or > 65535) s.ObsPort = 4455;
+            s.ObsPassword ??= "";
             return s;
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return new AppSettings(); }
@@ -90,21 +104,66 @@ public sealed class AppSettings
 
     // ---- start with Windows (per user, no admin rights) --------------------------------------------
 
+    // A shortcut in the user's Startup folder, not a Run value. Seen on Windows 11 build 26300 (logon tests, 2026-11-30):
+    // Run values pointing at unsigned programs were skipped at sign-in even when marked enabled (the shell's Run log
+    // listed only the signed ones; a tiny unsigned test program was skipped too), while a Startup-folder shortcut to the
+    // same unsigned program ran. Task Manager lists both kinds under "Startup apps".
+    const string ShortcutName = "CyberAxon Desk.lnk";
+    static string ShortcutPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), ShortcutName);
+
+    // Task Manager's switches: first byte even (02, 06) = enabled, odd (03) = switched off by the user.
+    const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
+
+    // Before 0.6.0 the app started from this Run value.
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     const string RunName = "CyberAxon Desk";
 
+    static bool SwitchedOff(string kind, string name)
+    {
+        using var a = Registry.CurrentUser.OpenSubKey(ApprovedKey + kind);
+        return a?.GetValue(name) is byte[] { Length: > 0 } state && (state[0] & 1) == 1;
+    }
+
+    static void ForgetApproval(string kind, string name)
+    {
+        using var a = Registry.CurrentUser.OpenSubKey(ApprovedKey + kind, writable: true);
+        a?.DeleteValue(name, throwOnMissingValue: false);
+    }
+
+    /// <summary>Moves a Run value left by an earlier version to a Startup-folder shortcut, keeping the user's on/off choice.</summary>
+    public static void MigrateStartup()
+    {
+        try
+        {
+            using (var k = Registry.CurrentUser.OpenSubKey(RunKey, writable: true))
+            {
+                if (k?.GetValue(RunName) is not string) return;
+                bool wanted = !SwitchedOff("Run", RunName);
+                k.DeleteValue(RunName, throwOnMissingValue: false);
+                ForgetApproval("Run", RunName);
+                if (wanted && !File.Exists(ShortcutPath)) StartsWithWindows = true;
+            }
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException or COMException) { }
+    }
+
     public static bool StartsWithWindows
     {
-        get
-        {
-            using var k = Registry.CurrentUser.OpenSubKey(RunKey);
-            return k?.GetValue(RunName) is string v && v.Contains(Environment.ProcessPath ?? "\0", StringComparison.OrdinalIgnoreCase);
-        }
+        get => string.Equals(ShellLink.Target(ShortcutPath), Environment.ProcessPath, StringComparison.OrdinalIgnoreCase)
+               && !SwitchedOff("StartupFolder", ShortcutName);
         set
         {
-            using var k = Registry.CurrentUser.CreateSubKey(RunKey);
-            if (value) k.SetValue(RunName, $"\"{Environment.ProcessPath}\" --tray");
-            else k.DeleteValue(RunName, throwOnMissingValue: false);
+            if (value)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(ShortcutPath)!);
+                ShellLink.Create(ShortcutPath,Environment.ProcessPath!, "--tray", "CyberAxon Desk");
+                ForgetApproval("StartupFolder", ShortcutName); // turning it on here overrides an old "off" in Task Manager
+            }
+            else
+            {
+                File.Delete(ShortcutPath);
+                ForgetApproval("StartupFolder", ShortcutName);
+            }
         }
     }
 }

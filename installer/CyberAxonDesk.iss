@@ -2,7 +2,7 @@
 ; Build: dotnet publish -c Release (in CyberAxonDesk), then ISCC installer\CyberAxonDesk.iss
 
 #define AppName "CyberAxon Desk"
-#define AppVersion "0.5.0"
+#define AppVersion "0.6.0"
 #define AppExe "CyberAxonDesk.exe"
 #define Publish "..\CyberAxonDesk\bin\Release\net9.0-windows\win-x64\publish"
 
@@ -54,11 +54,14 @@ Source: "{#Publish}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+; Start with Windows: the same Startup-folder shortcut the app's own switch writes. Not a Run value: Windows 11
+; (build 26300) skipped Run values pointing at unsigned programs at sign-in, while this shortcut ran.
+Name: "{userstartup}\{#AppName}"; Filename: "{app}\{#AppExe}"; Parameters: "--tray"; Tasks: startup
 
 [Registry]
-; Same value the app's own "Start with Windows" switch reads and writes.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#AppName}"; \
-    ValueData: """{app}\{#AppExe}"" --tray"; Tasks: startup; Flags: uninsdeletevalue
+; The Run value of versions before 0.6.0, replaced by the shortcut above.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "{#AppName}"; ValueType: none; Flags: deletevalue uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; ValueName: "{#AppName}"; ValueType: none; Flags: deletevalue uninsdeletevalue
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "RayCue CyberAxon"; ValueType: none; \
     Tasks: stopraycue; Flags: deletevalue
 
@@ -68,6 +71,8 @@ Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags
 [UninstallDelete]
 ; Settings, key pages and previews written next to the exe.
 Type: filesandordirs; Name: "{app}\CyberAxonData"
+; The startup shortcut, also when the app's own switch made it rather than the installer.
+Type: files; Name: "{userstartup}\{#AppName}.lnk"
 
 [Code]
 function RayCueStartsWithWindows: Boolean;

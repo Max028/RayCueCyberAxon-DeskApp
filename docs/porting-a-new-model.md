@@ -5,6 +5,12 @@ with an AI assistant (see [CLAUDE.md](../CLAUDE.md)), and send the result back. 
 
 RayCue says the **D5** is the D3's dock with a different screen: a real-time display (system data) instead of keys.
 So the USB side may be identical, the screen protocol probably differs in part. Nothing below assumes either.
+What is known (2026-11-30): the D3's official app (3.10.192) knows no D5 at all, and no D5 app could be found online
+(RayCue's site and store listings offer none). Listings describe the D5 screen as showing charging power, port and
+connected-device status, and the resolution and refresh rate of connected monitors: all things the dock's own chips
+know without a PC. So the D5's screen is most likely driven by the dock itself (an inference, not confirmed). If so, the
+D5 may expose no `MI_00` vendor interface at all, or one that accepts only part of the D3's commands. Step 1 below
+answers that first; if RayCue does supply an app with the D5, capture it.
 
 ## What you need
 

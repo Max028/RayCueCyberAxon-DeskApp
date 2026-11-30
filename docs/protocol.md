@@ -15,6 +15,35 @@ on its screen; everything else says how sure it is. How to repeat any of this: [
   plugged in), network and card reader stayed connected and working with the screen off and no app running.
 - The LEDs follow only the button. `LBLIG <value>` (found in the official app next to a "Led:" log line) did nothing on the D3.
 
+## Firmware and the official software (static analysis, 2026-11-30)
+
+Read from the official installer and the installed app without running either; the two small JSON files below were
+fetched once, read-only. No firmware was downloaded, nothing was sent to the device.
+
+- **Installer.** `RayCue_CyberAxon-Installer_Windows.exe` from RayCue's store (Shopify delivery) is an Advanced
+  Installer bootstrapper, signed by *Shenzhen An Rui Xin Technology Co., Ltd.*, version 3.10.192.0530, files dated
+  2025-06-20. Its MSI and CAB sit in the overlay with the first 512 bytes of each XORed with `0xFF`. All 1,078 distinct
+  file contents are byte-identical to the installed 3.10.192 (SHA-256): same build, no update. The MSI installs per
+  machine (`ALLUSERS=1`, `Program Files (x86)`), writes the HKCU Run value `RayCue CyberAxon` = `--RunInBackground`
+  with no opt-out, and registers Mirabox's `.sdPlugin`, `.SDProfile`, `.streamDockProfile`, `.SDICON` and
+  `streamdock://`. Only standard Advanced Installer custom actions; no driver, no service, no firmware step.
+- **Firmware updater.** `FirmwareUpgradeTool.exe` is ArtInChip's *Upgrade Command Line Tool* (Qt GUI, libusbK/HID):
+  it writes a local AIC `.img` image chosen by the user and has no URL of its own. So the D3's screen controller is very
+  likely an **ArtInChip** SoC; Mirabox's other ArtInChip dock image is named `d13x_…`, i.e. the D13x family (inferred).
+- **Where firmware would come from.** The main app embeds one `SDCoreConfiguration.json` per reseller brand (45 brands
+  in its Qt resources: AJAZZ, Redragon, fifine, …). RayCue's entry supports only `CyberAxonD3` and points to
+  `https://cdn1.key123.vip/Custom/RayCue/firmware/firmware-version-check.json` (firmware) and
+  `…/Custom/RayCue/version/app-version-check-Windows.json` (app). `cdn1.key123.vip` is Mirabox's Alibaba Cloud OSS
+  bucket in Shenzhen. On 2026-11-30 **both RayCue files returned 404**: RayCue publishes neither firmware nor app
+  updates. Mirabox's generic list (`/StreamDock/firmware/firmware-version-check.json`) names only MBox-N1
+  (`d13x_N1-HID_01.011.img`) and VSD K1 Pro, not the D3. No public D3 firmware exists that we could find.
+- **No D5.** The official app knows no CyberAxon model other than the D3 (no `D5` in its device tables, images or brand
+  configuration); a D5 probably ships with a different app or a later build.
+- Internal build path in the app's debug info: `D:\StreamDock6.12\sdproject\release\RayCue_CyberAxon\` (Mirabox's
+  Stream Dock code base, branch 6.12).
+
+These addresses are kept, switched off, in `CyberAxonDesk/Device/FirmwareSource.cs`. Nothing in the app reads them.
+
 ## Host → device (EP 0x03)
 
 1024-byte payloads. Commands: `43 52 54 00 00` (`CRT\0\0`), a three-letter ASCII name at bytes 5–7, arguments from

@@ -194,9 +194,10 @@
                             </StackPanel>
                         </DockPanel>
 
-                        <!-- Key editor -->
+                        <!-- Key editor. MaxHeight: long settings (OBS connection, multi-action steps) scroll inside instead of
+                             shrinking the keys above. -->
                         <Border x:Name="Inspector" DockPanel.Dock="Bottom" Background="{StaticResource Raised}" CornerRadius="12" Padding="18,16"
-                                BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,16,0,0" MinHeight="150">
+                                BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,16,0,0" MinHeight="150" MaxHeight="320">
                             <Grid>
                                 <TextBlock x:Name="InspectorEmpty" Style="{StaticResource Hint}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"
                                            TextAlignment="Center" Text="{x:Static local:L.SelectKeyHint}"/>

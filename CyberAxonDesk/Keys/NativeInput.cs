@@ -64,6 +64,25 @@ public static class NativeInput
         return string.Join("+", parts);
     }
 
+    /// <summary>A click or a wheel step at the pointer's current position ("left", "double", "right", "middle", "wheelup", "wheeldown").</summary>
+    public static void Mouse(string kind)
+    {
+        const uint LEFTDOWN = 0x02, LEFTUP = 0x04, RIGHTDOWN = 0x08, RIGHTUP = 0x10, MIDDLEDOWN = 0x20, MIDDLEUP = 0x40, WHEEL = 0x800;
+        const int WHEEL_DELTA = 120;
+        var inputs = new List<INPUT>();
+        void Add(uint flags, int data = 0) => inputs.Add(new INPUT { type = 0, u = new InputUnion { mi = new MOUSEINPUT { dwFlags = flags, mouseData = unchecked((uint)data) } } });
+        switch (kind)
+        {
+            case "double": Add(LEFTDOWN); Add(LEFTUP); Add(LEFTDOWN); Add(LEFTUP); break;
+            case "right": Add(RIGHTDOWN); Add(RIGHTUP); break;
+            case "middle": Add(MIDDLEDOWN); Add(MIDDLEUP); break;
+            case "wheelup": Add(WHEEL, WHEEL_DELTA); break;
+            case "wheeldown": Add(WHEEL, -WHEEL_DELTA); break;
+            default: Add(LEFTDOWN); Add(LEFTUP); break;
+        }
+        Send(inputs);
+    }
+
     [DllImport("user32.dll")] public static extern bool LockWorkStation();
 
     // ---- SendInput ---------------------------------------------------------------------------------

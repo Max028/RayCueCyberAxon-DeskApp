@@ -206,7 +206,7 @@ public partial class MainWindow : Window, ActionRunner.IHost
     void AutoStart_Click(object sender, RoutedEventArgs e)
     {
         try { AppSettings.StartsWithWindows = AutoStart.IsChecked == true; }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException) { ShowToast(ex.Message, true); }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException or System.Runtime.InteropServices.COMException) { ShowToast(ex.Message, true); }
         AutoStart.IsChecked = AppSettings.StartsWithWindows;
     }
 
@@ -322,7 +322,7 @@ public partial class MainWindow : Window, ActionRunner.IHost
     void Assign(int index, ActionDef action)
     {
         if (action.StepOnly) { ShowToast(L.DelayOnlyInMulti, true); return; }
-        CurrentPage.Keys[index] = new KeyConfig { Kind = action.Id, Steps = action.IsContainer ? [] : null };
+        CurrentPage.Keys[index] = action.NewKey();
         SaveProfile(index);
         Select(index);
     }
@@ -387,6 +387,8 @@ public partial class MainWindow : Window, ActionRunner.IHost
 
     public void Report(string message) => ShowToast(message);
 
+    public (string Address, int Port, string Password) ObsConnection => (_settings.ObsAddress, _settings.ObsPort, Secret.Unprotect(_settings.ObsPassword));
+
     // ---- touches on the device -------------------------------------------------------------------
 
     /// <summary>A tap on the device: run the action and flash the pressed look on the key and in the app.</summary>
@@ -422,12 +424,40 @@ public partial class MainWindow : Window, ActionRunner.IHost
         {
             var actions = cat.Actions.Where(a => !a.StepOnly && (filter.Length == 0 || a.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase))).ToList();
             if (actions.Count == 0) continue;
-            var header = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, LibraryList.Children.Count == 0 ? 4 : 16, 0, 6) };
-            header.Children.Add(new TextBlock { Text = cat.Glyph, FontFamily = (FontFamily)FindResource("Icons"), FontSize = 12, Foreground = (Brush)FindResource("Faint"), VerticalAlignment = VerticalAlignment.Center });
-            header.Children.Add(new TextBlock { Text = cat.Name.ToUpperInvariant(), Style = (Style)FindResource("Section"), Margin = new Thickness(8, 0, 0, 0) });
-            LibraryList.Children.Add(header);
-            foreach (var a in actions) LibraryList.Children.Add(LibraryItem(a));
+            // While searching every group is open, so a match is never hidden in a folded one.
+            bool open = filter.Length > 0 || !_settings.CollapsedCategories.Contains(cat.Id);
+            LibraryList.Children.Add(CategoryHeader(cat, open, actions.Count, first: LibraryList.Children.Count == 0, searching: filter.Length > 0));
+            if (open) foreach (var a in actions) LibraryList.Children.Add(LibraryItem(a));
         }
+    }
+
+    /// <summary>A group title that folds and unfolds its actions; the choice is kept in settings.json.</summary>
+    FrameworkElement CategoryHeader(ActionCategory cat, bool open, int count, bool first, bool searching)
+    {
+        var header = new Border { CornerRadius = new CornerRadius(7), Padding = new Thickness(4, 6, 6, 6), Margin = new Thickness(0, first ? 0 : 8, 0, 2),
+            Background = Brushes.Transparent, Cursor = searching ? null : Cursors.Hand, ToolTip = searching ? null : (open ? L.Collapse : L.Expand) };
+        var row = new DockPanel();
+        var chevron = new TextBlock { Text = open ? "" : "", FontFamily = (FontFamily)FindResource("Icons"), FontSize = 9,
+            Foreground = (Brush)FindResource("Faint"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 2, 0) };
+        DockPanel.SetDock(chevron, Dock.Right);
+        row.Children.Add(chevron);
+        var title = new StackPanel { Orientation = Orientation.Horizontal };
+        title.Children.Add(new TextBlock { Text = cat.Glyph, FontFamily = (FontFamily)FindResource("Icons"), FontSize = 12, Foreground = (Brush)FindResource("Faint"), VerticalAlignment = VerticalAlignment.Center });
+        title.Children.Add(new TextBlock { Text = cat.Name.ToUpperInvariant(), Style = (Style)FindResource("Section"), Margin = new Thickness(8, 0, 0, 0) });
+        if (!open) title.Children.Add(new TextBlock { Text = count.ToString(), Style = (Style)FindResource("Hint"), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(title);
+        header.Child = row;
+        AutomationPropertiesHelper.SetName(header, cat.Name);
+        if (searching) return header;
+        header.MouseEnter += (_, _) => header.Background = (Brush)FindResource("Hover");
+        header.MouseLeave += (_, _) => header.Background = Brushes.Transparent;
+        header.MouseLeftButtonUp += (_, _) =>
+        {
+            if (!_settings.CollapsedCategories.Remove(cat.Id)) _settings.CollapsedCategories.Add(cat.Id);
+            _settings.Save();
+            BuildLibrary(Search.Text.Trim());
+        };
+        return header;
     }
 
     FrameworkElement LibraryItem(ActionDef a)
@@ -487,6 +517,47 @@ public partial class MainWindow : Window, ActionRunner.IHost
         InspectorFields.Children.Add(Field(L.KeyLabel, MakeTextBox(key.Title, v => { key.Title = v.Trim(); Changed(); }, L.KeyLabelPlaceholder)));
         if (def != null) foreach (var p in def.Params) InspectorFields.Children.Add(ParamEditor(key, p));
         if (def?.IsContainer == true) InspectorFields.Children.Add(StepsEditor(key, def));
+        bool usesObs = def?.Category == ActionCatalog.Obs || key.Steps?.Any(s => ActionCatalog.Find(s.Kind)?.Category == ActionCatalog.Obs) == true;
+        if (usesObs) InspectorFields.Children.Add(ObsConnectionEditor());
+    }
+
+    /// <summary>Where OBS listens; shared by every OBS key, saved in settings.json (password encrypted).</summary>
+    FrameworkElement ObsConnectionEditor()
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock { Text = L.ObsConnectionHint, Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
+        var address = Field(L.ObsAddress, MakeTextBox(_settings.ObsAddress, v => { _settings.ObsAddress = v.Trim().Length > 0 ? v.Trim() : "127.0.0.1"; _settings.Save(); }));
+        var port = Field(L.ObsPort, MakeTextBox(_settings.ObsPort.ToString(), v =>
+        {
+            if (int.TryParse(v.Trim(), out int n) && n is > 0 and < 65536) { _settings.ObsPort = n; _settings.Save(); }
+            else ShowToast(L.ErrNumber, true);
+        }));
+        Grid.SetColumn(port, 2);
+        grid.Children.Add(address);
+        grid.Children.Add(port);
+        panel.Children.Add(grid);
+        panel.Children.Add(Field(L.ObsPassword, MakePasswordBox(_settings.ObsPassword, clear => { _settings.ObsPassword = Secret.Protect(clear); _settings.Save(); })));
+        var test = new Button { Content = L.ObsTest, Style = (Style)FindResource("SecondaryBtn"), HorizontalAlignment = HorizontalAlignment.Left };
+        test.Click += async (_, _) =>
+        {
+            test.IsEnabled = false;
+            try
+            {
+                var (a, p, pw) = ObsConnection;
+                var info = await ObsClient.Request(a, p, pw, "GetVersion");
+                ShowToast(L.F(L.ObsConnected, (string?)info?["obsVersion"] ?? "?"));
+            }
+            catch (ObsException ex) { ShowToast(ex.Message, true); }
+            catch (OperationCanceledException) { ShowToast(L.ObsUnreachable, true); }
+            catch (System.Security.Cryptography.CryptographicException) { ShowToast(L.PasswordUnreadable, true); }
+            finally { test.IsEnabled = true; }
+        };
+        panel.Children.Add(test);
+        return Field(L.ObsConnectionTitle, panel);
     }
 
     /// <summary>A key setting changed: save, redraw it and its preview, send it to the device.</summary>
@@ -515,6 +586,48 @@ public partial class MainWindow : Window, ActionRunner.IHost
     }
 
     FrameworkElement ParamEditor(KeyConfig key, ParamDef p)
+    {
+        var editor = ParamControl(key, p);
+        if (p.Hint == null || editor is not StackPanel field) return editor;
+        field.Children.Add(new TextBlock { Text = p.Hint, Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
+        return field;
+    }
+
+    /// <summary>A button showing the current choice; a click opens the (themed) menu of the others.</summary>
+    Button ChoiceButton(string current, IEnumerable<(string Label, Action Pick)> options)
+    {
+        var b = new Button { Style = (Style)FindResource("SecondaryBtn"), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        var content = new DockPanel();
+        var chevron = new TextBlock { Text = "", FontFamily = (FontFamily)FindResource("Icons"), FontSize = 9, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+        DockPanel.SetDock(chevron, Dock.Right);
+        content.Children.Add(chevron);
+        content.Children.Add(new TextBlock { Text = current, TextTrimming = TextTrimming.CharacterEllipsis });
+        b.Content = content;
+        var list = options.ToList();
+        b.Click += (_, _) =>
+        {
+            var menu = new ContextMenu { PlacementTarget = b, Placement = PlacementMode.Bottom, MinWidth = b.ActualWidth };
+            foreach (var (label, pick) in list)
+            {
+                var item = new MenuItem { Header = label };
+                item.Click += (_, _) => pick();
+                menu.Items.Add(item);
+            }
+            menu.IsOpen = true;
+        };
+        return b;
+    }
+
+    PasswordBox MakePasswordBox(string stored, Action<string> commitClear)
+    {
+        // The real password is never put back on screen: the box shows dots of a placeholder when one is saved.
+        const string Saved = "••••••••";
+        var box = new PasswordBox { Password = stored.Length > 0 ? Saved : "" };
+        box.LostKeyboardFocus += (_, _) => { if (box.Password != Saved) commitClear(box.Password); };
+        return box;
+    }
+
+    FrameworkElement ParamControl(KeyConfig key, ParamDef p)
     {
         void Set(string v) { key.Args[p.Name] = v; Changed(); }
         string value = key.Arg(p.Name);
@@ -557,6 +670,26 @@ public partial class MainWindow : Window, ActionRunner.IHost
                 });
                 num.Width = 120; num.HorizontalAlignment = HorizontalAlignment.Left;
                 return Field(p.Label, num);
+            case ParamType.Choice:
+                var options = p.Options ?? [];
+                var chosen = options.FirstOrDefault(o => o.Value == value) ?? options.FirstOrDefault();
+                return Field(p.Label, ChoiceButton(chosen?.Label ?? "", options.Select(o => (o.Label, (Action)(() => { Set(o.Value); ShowInspector(); })))));
+            case ParamType.Password:
+                return Field(p.Label, MakePasswordBox(value, clear => Set(Secret.Protect(clear))));
+            case ParamType.AudioOutput:
+            case ParamType.AudioInput:
+                IReadOnlyList<AudioDevice> devices;
+                try { devices = p.Type == ParamType.AudioOutput ? AudioDevices.Outputs() : AudioDevices.Inputs(); }
+                catch (System.Runtime.InteropServices.COMException) { devices = []; }
+                var savedName = key.Arg(p.Name + "Name");
+                var shown = devices.FirstOrDefault(d => d.Id == value)?.Name
+                            ?? (value.Length > 0 ? L.F(L.DeviceDisconnected, savedName) : L.ChooseDevice);
+                return Field(p.Label, ChoiceButton(shown, devices.Select(d => (d.Name, (Action)(() =>
+                {
+                    key.Args[p.Name + "Name"] = d.Name;
+                    Set(d.Id);
+                    ShowInspector();
+                })))));
             default:
                 return Field(p.Label, MakeTextBox(value, Set, p.Type == ParamType.Url ? "https://…" : null));
         }
@@ -604,7 +737,7 @@ public partial class MainWindow : Window, ActionRunner.IHost
                 foreach (var a in ActionCatalog.Categories.SelectMany(c => c.Actions).Where(a => !a.IsContainer && (!a.StepOnly || !toggle)))
                 {
                     var item = new MenuItem { Header = a.Name, Icon = new TextBlock { Text = a.Glyph, FontFamily = (FontFamily)FindResource("Icons"), FontSize = 13 } };
-                    item.Click += (_, _) => { key.Steps.Add(new KeyConfig { Kind = a.Id }); Changed(); ShowInspector(); };
+                    item.Click += (_, _) => { key.Steps.Add(a.NewKey()); Changed(); ShowInspector(); };
                     menu.Items.Add(item);
                 }
                 menu.IsOpen = true;

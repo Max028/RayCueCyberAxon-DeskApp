@@ -14,7 +14,7 @@ body:
     attributes:
       label: CyberAxon Desk version
       description: Bottom of the left panel.
-      placeholder: "beta 0.5.0"
+      placeholder: "beta 0.6.0"
     validations:
       required: true
   - type: dropdown

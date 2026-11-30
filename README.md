@@ -4,7 +4,7 @@
 screensavers, its GIF, its brightness and orientation. It is one small app that replaces the official one.
 
 > [!WARNING]
-> **Beta (0.5.0). Still being tested.** The official software had problems from the very first step: GIFs never
+> **Beta (0.6.0). Still being tested.** The official software had problems from the very first step: GIFs never
 > reached the device, uploads froze the screen, screensaver slots got corrupted. All of it was rebuilt from scratch by
 > watching USB traffic, and every feature below was checked on a real D3. But it has run on one PC with one D3 for a
 > short time. Use it, and [report](../../issues/new/choose) what works and what does not.
@@ -83,10 +83,19 @@ and, where it is about USB, confirmed in captures:
 - **Keys.** 12 keys per page, as many pages as you like. Drag an action onto a key, give it a label or your own
   picture. Actions run on a real tap only: a swipe that starts on a key never runs it.
   - *CyberAxon D3*: next/previous page, go to page, show the screensaver, show the GIF.
-  - *Audio and media*: play/pause, next, previous, stop, volume up/down, mute, microphone on/off, play a sound.
-  - *Windows*: open a program, file or folder, open a website, keyboard shortcut, type text, show desktop, lock,
-    screenshot, Task Manager, File Explorer, Calculator, Windows Settings.
+  - *Audio and media*: play/pause, next, previous, stop, volume up/down, mute, microphone on/off, play a sound,
+    choose the audio output or input device, or switch to the next output.
+  - *Windows and tools* (the official app's "toolbox"): open a program, file or folder, close a program (or the window in
+    front), open a website, keyboard shortcut, alternate two shortcuts, mouse click or wheel, type text, type a password
+    (stored encrypted by Windows for your account only), show desktop, lock, screenshot, Task Manager, File Explorer,
+    Calculator, Windows Settings.
+  - *OBS Studio*: start/stop recording, pause recording, start/stop streaming, virtual camera, save replay, switch scene,
+    mute/unmute a source. Through OBS's own WebSocket server (OBS 28 or later), no OBS plugin needed.
+  - *Discord*: mute and deafen, through Discord's own keybinds (Discord lets only approved apps control it directly).
   - *Workflow*: multi-action (several actions in sequence, with waits) and toggle (alternates two actions).
+  - The groups fold and unfold; the app remembers which ones you closed.
+  - Every plugin of the official app (28 built in, plus the Mirabox store ones), action by action, with what CyberAxon
+    Desk does instead: [docs/official-plugins.md](docs/official-plugins.md).
 - **Screensavers.** The three pictures stored in the D3 (swipe between them on the device). Pick a slot, then a picture
   from the gallery or any file: it is cropped to 320 × 240 and turned for the panel.
 - **GIF.** Any GIF, optimised or of any size, becomes the Motion-JPEG video the D3 plays, with its frame timing kept.
@@ -129,6 +138,10 @@ this app. So:
 
 - **What may already work.** If the D5 uses the same controller, its USB transport, brightness, screensavers,
   orientation and GIF may behave like the D3's. That is a guess until someone tries it.
+- **Who drives its screen.** The official D3 app knows no D5, and no D5 app could be found (November 2026). Listings
+  say its screen shows charging power, connected ports and devices, and monitor resolution and refresh rate, all known
+  to the dock's own chips, so the dock most likely drives that screen by itself (inferred, not confirmed). It may then
+  offer no USB channel for an app at all, or only part of the D3's.
 - **What will not.** The real-time display almost certainly uses commands the D3 does not have. They are not known yet,
   and this app does not implement them.
 - **Why it is off.** Sending D3 commands to an unknown device is a risk the owner should choose to take. The app never
@@ -202,6 +215,7 @@ Settings are in `CyberAxonData\settings.json`, key pages in `profile.json`, gall
 | Everything is upside down | Left panel → orientation. The setting is stored in the D3 itself. |
 | The screen went off after closing an app | That was the official app (it switches the screen off when it closes). Press the button twice. |
 | Two apps at once | Only one program can drive the D3. Remove the RayCue app from *Task Manager → Startup apps*. |
+| Does not start with Windows | Recent Windows 11 builds skip registry startup entries of unsigned programs, so from 0.6.0 the app starts from a shortcut in the Startup folder. Check that *CyberAxon Desk* is enabled in *Task Manager → Startup apps*. |
 
 ## What we found inside the D3
 
@@ -247,6 +261,13 @@ checked command by command on the device. Full byte layouts and evidence: [docs/
   announces), each waiting for the device. Then `STP`, and the D3 restarts on the new GIF. The video is a QuickTime
   `.mov` of Motion-JPEG frames with per-frame durations, written by the app itself (no ffmpeg).
 - **Changing screen after drawing the keys**: a `MOD` sent straight after the icons' `STP` is ignored; ~1 s later works.
+
+**Firmware: there is none to get.** The official app's firmware updater is ArtInChip's upgrade tool (so the screen
+controller is most likely an ArtInChip chip), and its RayCue configuration points to a firmware list on Mirabox's
+server. That file does not exist, nor does RayCue's app update file, and Mirabox's generic list has no D3 entry. The
+installer sold today is byte-identical to version 3.10.192 from June 2025, installs per machine and sets itself to
+start with Windows without asking. The official app knows no D5. CyberAxon Desk never writes firmware; the addresses
+are kept, switched off, for reference. Details: [docs/protocol.md](docs/protocol.md#firmware-and-the-official-software-static-analysis-2026-11-30).
 
 **In the official app but not used here**: `GUI` (Windows/Mac mode of Mirabox's K1 Pro keyboard), `fix`, `KEYNUM`,
 `sleep` (screen off; most likely what it sends on exit), `LBLIG` (LED bar of other models). There is no command to

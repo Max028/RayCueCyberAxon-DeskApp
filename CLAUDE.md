@@ -34,7 +34,8 @@ rarely answers over USB.
 | HID open/read/write (Win32, no packages), accepted IDs | `CyberAxonDesk/Device/D3Transport.cs` |
 | Connection, keep-alive, set-up, uploads, touch → tap | `CyberAxonDesk/Device/D3Device.cs` |
 | Images, GIF decoding, MJPEG .mov writer | `CyberAxonDesk/Media/` |
-| Key model, actions, rendering | `CyberAxonDesk/Keys/` |
+| Key model, actions, rendering | `CyberAxonDesk/Keys/` (`ActionCatalog` lists them, `ActionRunner` runs them; OBS in `ObsClient`, sound devices in `AudioDevices`, stored passwords in `Secret`) |
+| The official app's plugins vs ours, and what to add next | [docs/official-plugins.md](docs/official-plugins.md) |
 | UI | `CyberAxonDesk/MainWindow.xaml(.cs)`, `Theme.xaml` |
 | Strings (Italian + English, `T(it, en)`) | `CyberAxonDesk/L.cs` — every visible string goes here |
 | Settings (portable, next to the exe) | `CyberAxonDesk/AppSettings.cs` — `ExtraDevices` is the opt-in for untested models |

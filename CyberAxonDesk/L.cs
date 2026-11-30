@@ -194,6 +194,81 @@ public static class L
     public static readonly string ParamText = T("Testo", "Text");
     public static readonly string ParamDelay = T("Millisecondi", "Milliseconds");
 
+    // Toolbox (the official app's "Cassetta degli attrezzi"), sound devices, OBS Studio, Discord
+    public static readonly string CatToolbox = T("Windows e strumenti", "Windows and tools");
+    public static readonly string Collapse = T("Comprimi", "Collapse");
+    public static readonly string Expand = T("Espandi", "Expand");
+    public static readonly string Yes = T("Sì", "Yes");
+    public static readonly string No = T("No", "No");
+    public static readonly string ActClose = T("Chiudi programma", "Close program");
+    public static readonly string ParamProgramToClose = T("Programma da chiudere", "Program to close");
+    public static readonly string CloseHint = T("Vuoto: chiude la finestra in primo piano (come Alt+F4). Il programma viene chiuso come con la sua X, senza forzarlo.",
+                                                "Empty: closes the window in front (like Alt+F4). The program is closed as with its own X, never forced.");
+    public static readonly string ActHotkeySwitch = T("Alterna due scorciatoie", "Alternate two shortcuts");
+    public static readonly string ParamShortcutFirst = T("Prima combinazione", "First combination");
+    public static readonly string ParamShortcutSecond = T("Seconda combinazione", "Second combination");
+    public static readonly string ActMouse = T("Evento del mouse", "Mouse event");
+    public static readonly string ParamMouseEvent = T("Evento", "Event");
+    public static readonly string MouseLeft = T("Clic sinistro", "Left click");
+    public static readonly string MouseDouble = T("Doppio clic", "Double click");
+    public static readonly string MouseRight = T("Clic destro", "Right click");
+    public static readonly string MouseMiddle = T("Clic centrale", "Middle click");
+    public static readonly string MouseWheelUp = T("Rotellina su", "Wheel up");
+    public static readonly string MouseWheelDown = T("Rotellina giù", "Wheel down");
+    public static readonly string ActPassword = T("Scrivi password", "Type password");
+    public static readonly string ParamPassword = T("Password", "Password");
+    public static readonly string PasswordHint = T("Salvata cifrata da Windows: solo il tuo account su questo PC può leggerla.",
+                                                   "Saved encrypted by Windows: only your account on this PC can read it.");
+    public static readonly string ParamPressEnter = T("Premi Invio dopo", "Press Enter afterwards");
+    public static readonly string ErrNoPassword = T("nessuna password impostata", "no password set");
+    public static readonly string PasswordUnreadable = T("password salvata non leggibile su questo account: reinseriscila", "the saved password cannot be read on this account: enter it again");
+    public static readonly string ErrNotRunning = T("{0} non è in esecuzione", "{0} is not running");
+    public static readonly string ErrNoShortcut = T("nessuna combinazione impostata", "no combination set");
+
+    public static readonly string ActAudioOutput = T("Imposta uscita audio", "Set audio output");
+    public static readonly string ActAudioOutputNext = T("Uscita audio successiva", "Next audio output");
+    public static readonly string ActAudioInput = T("Imposta ingresso audio", "Set audio input");
+    public static readonly string ParamOutputDevice = T("Dispositivo di uscita", "Output device");
+    public static readonly string ParamInputDevice = T("Dispositivo di ingresso", "Input device");
+    public static readonly string ChooseDevice = T("Scegli un dispositivo…", "Choose a device…");
+    public static readonly string DeviceDisconnected = T("{0} (non collegato)", "{0} (not connected)");
+    public static readonly string ErrNoDeviceChosen = T("nessun dispositivo scelto", "no device chosen");
+    public static readonly string ErrDeviceMissing = T("{0} non è collegato", "{0} is not connected");
+    public static readonly string ErrNoOutputs = T("nessuna uscita audio attiva", "no active audio output");
+
+    public static readonly string ActObsRecord = T("Avvia/ferma registrazione", "Start/stop recording");
+    public static readonly string ActObsRecordPause = T("Pausa registrazione", "Pause recording");
+    public static readonly string ActObsStream = T("Avvia/ferma diretta", "Start/stop streaming");
+    public static readonly string ActObsVirtualCam = T("Camera virtuale on/off", "Virtual camera on/off");
+    public static readonly string ActObsReplay = T("Salva replay", "Save replay");
+    public static readonly string ActObsScene = T("Cambia scena", "Switch scene");
+    public static readonly string ParamObsScene = T("Nome della scena", "Scene name");
+    public static readonly string ActObsMute = T("Audio sorgente on/off", "Source audio on/off");
+    public static readonly string ParamObsInput = T("Nome della sorgente audio", "Audio source name");
+    public static readonly string ObsInputHint = T("Come appare nel Mixer audio di OBS, es. «Mic/Aux» o «Audio desktop».", "As shown in OBS's Audio Mixer, e.g. \"Mic/Aux\" or \"Desktop Audio\".");
+    public static readonly string ErrNoScene = T("nessuna scena impostata", "no scene set");
+    public static readonly string ErrNoInput = T("nessuna sorgente impostata", "no source set");
+    public static readonly string ObsConnectionTitle = T("Connessione a OBS", "OBS connection");
+    public static readonly string ObsConnectionHint = T("Vale per tutti i tasti OBS. In OBS: Strumenti → Impostazioni server WebSocket → attiva il server; copia qui porta e password.",
+                                                        "Shared by every OBS key. In OBS: Tools → WebSocket Server Settings → enable the server; copy its port and password here.");
+    public static readonly string ObsAddress = T("Indirizzo", "Address");
+    public static readonly string ObsPort = T("Porta", "Port");
+    public static readonly string ObsPassword = T("Password del server", "Server password");
+    public static readonly string ObsTest = T("Prova connessione", "Test connection");
+    public static readonly string ObsConnected = T("Collegato a OBS {0}", "Connected to OBS {0}");
+    public static readonly string ObsUnreachable = T("OBS non risponde: è aperto, con il server WebSocket attivo?", "OBS does not answer: is it open, with its WebSocket server enabled?");
+    public static readonly string ObsNeedsPassword = T("OBS chiede una password: inseriscila nella connessione a OBS", "OBS asks for a password: enter it in the OBS connection");
+    public static readonly string ObsWrongPassword = T("OBS ha rifiutato la password", "OBS refused the password");
+    public static readonly string ObsRequestFailed = T("OBS ha rifiutato la richiesta (codice {0})", "OBS refused the request (code {0})");
+
+    public static readonly string ActDiscordMute = T("Microfono Discord on/off", "Discord mute on/off");
+    public static readonly string ActDiscordDeafen = T("Audio Discord on/off", "Discord deafen on/off");
+    public static readonly string ParamDiscordKeybind = T("Scorciatoia impostata in Discord", "Keybind set in Discord");
+    public static readonly string DiscordMuteHint = T("In Discord: Impostazioni utente → Tasti di scelta rapida → Aggiungi → «Attiva/disattiva microfono», con la stessa combinazione.",
+                                                      "In Discord: User Settings → Keybinds → Add a Keybind → \"Toggle Mute\", with the same combination.");
+    public static readonly string DiscordDeafenHint = T("In Discord: Impostazioni utente → Tasti di scelta rapida → Aggiungi → «Attiva/disattiva audio», con la stessa combinazione.",
+                                                        "In Discord: User Settings → Keybinds → Add a Keybind → \"Toggle Deafen\", with the same combination.");
+
     // ---- errors ----------------------------------------------------------------------------------
     public static readonly string ErrDeviceBusy = T("Il D3 è collegato ma un altro programma lo sta usando in esclusiva.", "The D3 is connected but another program holds it exclusively.");
     public static readonly string ErrDisconnected = T("Il D3 non è collegato.", "The D3 is not connected.");

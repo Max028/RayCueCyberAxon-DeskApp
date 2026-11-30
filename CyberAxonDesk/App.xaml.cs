@@ -29,6 +29,7 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        AppSettings.MigrateStartup();
         _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, InstanceName + ".Show");
         new Thread(() => { while (_showSignal.WaitOne()) Dispatcher.BeginInvoke(ShowWindow); }) { IsBackground = true }.Start();
 

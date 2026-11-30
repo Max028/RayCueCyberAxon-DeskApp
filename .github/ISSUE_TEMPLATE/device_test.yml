@@ -32,7 +32,7 @@ body:
     id: version
     attributes:
       label: CyberAxon Desk version
-      placeholder: "beta 0.5.0"
+      placeholder: "beta 0.6.0"
     validations:
       required: true
   - type: checkboxes
