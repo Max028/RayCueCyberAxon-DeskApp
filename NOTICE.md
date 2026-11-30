@@ -4,7 +4,7 @@
 
 CyberAxon Desk is an independent, free and open-source project. It is **not affiliated with, endorsed by or supported
 by RayCue**, by Mirabox, by HotSpot or by the authors of any other app mentioned here. "RayCue" and "CyberAxon" are names
-of their owner and are used only to identify the hardware this app works with.
+and trademarks of their owner and are used only to identify the hardware this app works with.
 
 ## Artwork
 

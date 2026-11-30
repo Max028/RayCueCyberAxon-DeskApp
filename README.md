@@ -133,8 +133,8 @@ Mirabox or HotSpot device are left alone, so it can run next to other Mirabox ha
 
 ### CyberAxon D5 (untested, off by default)
 
-RayCue sells the [D5 as the D3's dock](https://www.raycue.com/it/products/cyberaxon-d3-13-in-1-multifunctional-stream-control-dock)
-with a different screen, which shows **real-time data** (system information) instead of keys. Nobody has tried it with
+RayCue's [D3 product page](https://www.raycue.com/it/products/cyberaxon-d3-13-in-1-multifunctional-stream-control-dock)
+presents the D5 as the same dock with a different screen, which shows **real-time data** (system information) instead of keys. Nobody has tried it with
 this app. So:
 
 - **What may already work.** If the D5 uses the same controller, its USB transport, brightness, screensavers,
@@ -204,7 +204,7 @@ needed.
 5. **GIF tab.** Pick a GIF from the gallery or add one. The D3 restarts and plays it.
 6. Left panel: orientation, brightness, start screen, *Start with Windows*.
 
-Settings are in `CyberAxonData\settings.json`, key pages in `profile.json`, galleries in `CyberAxonData\gallery`.
+Settings are in `CyberAxonData\settings.json`, key pages in `CyberAxonData\profile.json`, galleries in `CyberAxonData\gallery`.
 
 ## Troubleshooting
 
@@ -283,7 +283,7 @@ choose the visible screensaver.
 4. **Name.** The official app ships its own debug symbols (`.pdb`), which name the functions behind each command.
 5. **Verify on the device.** Every command was sent on its own from a script and the screen was checked by eye. That
    is how the timing problems, the rotation, the tap/swipe rules and the orientation values were found.
-6. **Only then** went it into the app.
+6. **Only then** did it go into the app.
 
 The process cost a few screen freezes and a corrupted set of screensaver slots along the way, all recovered with the
 dock's button and by rewriting the slots with the right timing. Hence the safety rules in the porting guide.

@@ -38,7 +38,8 @@ fetched once, read-only. No firmware was downloaded, nothing was sent to the dev
   updates. Mirabox's generic list (`/StreamDock/firmware/firmware-version-check.json`) names only MBox-N1
   (`d13x_N1-HID_01.011.img`) and VSD K1 Pro, not the D3. No public D3 firmware exists that we could find.
 - **No D5.** The official app knows no CyberAxon model other than the D3 (no `D5` in its device tables, images or brand
-  configuration); a D5 probably ships with a different app or a later build.
+  configuration), and no D5 app could be found. The D5's screen is most likely driven by the dock itself (inferred,
+  see [porting-a-new-model.md](porting-a-new-model.md)).
 - Internal build path in the app's debug info: `D:\StreamDock6.12\sdproject\release\RayCue_CyberAxon\` (Mirabox's
   Stream Dock code base, branch 6.12).
 
