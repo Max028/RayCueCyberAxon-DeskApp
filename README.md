@@ -26,6 +26,7 @@ Free (MIT licence), independent, **not affiliated with RayCue, Mirabox or HotSpo
 - [What we found inside the D3](#what-we-found-inside-the-d3)
 - [How it was reverse-engineered](#how-it-was-reverse-engineered)
 - [Building from source](#building-from-source)
+- [Work on it yourself](#work-on-it-yourself)
 - [Contributing](#contributing)
 - [Licence and notices](#licence-and-notices)
 
@@ -335,6 +336,29 @@ and quits.
 | Installer | `installer/CyberAxonDesk.iss` |
 
 No NuGet packages: WPF, a WinForms tray icon and Win32 calls only.
+
+## Work on it yourself
+
+Anyone can take a copy of this project and test or change it on their own PC, with an AI assistant or by hand.
+
+**With [Claude Code](https://claude.com/claude-code)** (or any other coding assistant): clone the repo and start it in the folder.
+
+```bash
+git clone https://github.com/Max028/RayCueCyberAxon-DeskApp.git cyberaxon-desk
+cd cyberaxon-desk
+claude
+```
+
+The repo includes a [CLAUDE.md](CLAUDE.md) with the project's rules, which Claude Code reads on its own. Then ask in plain
+words, for example *"build the app and render the keys tab to a PNG"* or *"explain how a GIF is uploaded to the D3"*.
+In the browser you can also fork the repo and open your fork at [claude.ai/code](https://claude.ai/code):
+reading and editing work there, but building and running a WPF app needs Windows, so test your changes locally.
+
+**By hand**: open the folder in Visual Studio 2022, Rider or VS Code with the C# Dev Kit, build as in
+[Building from source](#building-from-source), and check the interface without a device with `--screenshot`.
+Anything that talks to the dock has to be tested on a real D3.
+
+To share a change, push it to your fork and open a pull request.
 
 ## Contributing
 
