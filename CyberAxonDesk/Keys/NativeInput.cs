@@ -35,6 +35,23 @@ public static class NativeInput
     /// <summary>Parses a shortcut as stored in the profile ("Ctrl+Shift+Esc") and sends it.</summary>
     public static void Shortcut(string text)
     {
+        var vks = ShortcutKeys(text);
+        if (vks.Count > 0) Chord(vks.ToArray());
+    }
+
+    /// <summary>
+    /// Holds a shortcut down (Discord push-to-talk while the finger rests on the D3) or lets it go, in reverse order.
+    /// </summary>
+    public static void Hold(string text, bool down)
+    {
+        var vks = ShortcutKeys(text);
+        if (!down) vks.Reverse();
+        Send(vks.Select(vk => KeyInput(vk, up: !down)).ToList());
+    }
+
+    /// <summary>The virtual-key codes of a stored shortcut, modifiers first; unknown parts are skipped.</summary>
+    public static List<ushort> ShortcutKeys(string text)
+    {
         var vks = new List<ushort>();
         foreach (var part in text.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
@@ -48,7 +65,7 @@ public static class NativeInput
             };
             if (vk != 0) vks.Add(vk);
         }
-        if (vks.Count > 0) Chord(vks.ToArray());
+        return vks;
     }
 
     /// <summary>Shortcut text for a key press in the editor, modifiers first ("Ctrl+Shift+S").</summary>

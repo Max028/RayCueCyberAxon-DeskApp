@@ -34,6 +34,22 @@ public sealed class AppSettings
     /// <summary>Action groups the user folded in the library (category ids).</summary>
     public List<string> CollapsedCategories { get; set; } = [];
 
+    /// <summary>Closing the window keeps the app in the notification area (keys keep working); false quits it.</summary>
+    public bool CloseToTray { get; set; } = true;
+
+    /// <summary>Look for a newer release on GitHub at most once a day, when the app starts (Settings → Updates).</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
+    /// <summary>The D3's screen turns off while the PC is locked or asleep (HAN) and back on at unlock (DIS).</summary>
+    public bool DarkWhenLocked { get; set; } = true;
+    public DateTime? LastUpdateCheck { get; set; }
+
+    /// <summary>The version whose window was last opened (x.y.z), to show What's new once after an update.</summary>
+    public string LastSeenVersion { get; set; } = "";
+
+    /// <summary>Shortcut that brings the window up from any program ("Ctrl+Alt+D"); empty = none. See GlobalHotkey.</summary>
+    public string OpenShortcut { get; set; } = "";
+
     /// <summary>The extra devices from settings.json and the command line, parsed; malformed entries are skipped.</summary>
     public IReadOnlyList<(ushort Vid, ushort Pid)> ExtraDeviceIds()
     {
@@ -74,6 +90,8 @@ public sealed class AppSettings
             s.ObsPassword ??= "";
             return s;
         }
+        // First start: nothing was updated, so there is no "What's new" to show.
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return new AppSettings { LastSeenVersion = UpdateCheck.Current.ToString(3) }; }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return new AppSettings(); }
     }
 
@@ -142,6 +160,7 @@ public sealed class AppSettings
                 k.DeleteValue(RunName, throwOnMissingValue: false);
                 ForgetApproval("Run", RunName);
                 if (wanted && !File.Exists(ShortcutPath)) StartsWithWindows = true;
+                Log.Info($"Start with Windows moved from the Run value to the Startup folder ({(wanted ? "on" : "kept off")})");
             }
         }
         catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException or COMException) { }

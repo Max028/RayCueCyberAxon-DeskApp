@@ -45,25 +45,25 @@ remains possible later as an opt-in experiment; see *Possible next steps* below.
 | Plugin | Action (official name) | What it does | CyberAxon Desk |
 | :--- | :--- | :--- | :--- |
 | Browser | Back, Forward, Refresh, Collect | Browser navigation; *Collect* = bookmark the page | ✅ *Keyboard shortcut* (Alt+Left, Alt+Right, F5, Ctrl+D) |
-| Brightness | Brightness | Device screen brightness (key or knob) | ✅ brightness slider; as a key action ➕ |
+| Brightness | Brightness | Device screen brightness (key or knob) | ✅ brightness slider, and *Brightness +/−* keys (repeat while held) |
 | | devsleep | Turns the device screen off | ➕ probably the `sleep` command (not verified on the D3) |
 | K1ProLEDLight | LED+, LED−, LEDSPEED±, LEDMODECHANGE, WinqMac | Lights and Win/Mac mode of Mirabox's K1 Pro keyboard | ✖ other hardware; the D3's LEDs follow only its button |
 | Mouse event | Mouse event | Click or wheel | ✅ *Mouse event* |
 | Multi Action | Multi Action | Several actions in order | ✅ *Multi-action* |
-| | Multi Action LunBo | Each press runs the next action of a list (carousel) | ➕ *Toggle* does it for 2 actions; extend to N |
+| | Multi Action LunBo | Each press runs the next action of a list (carousel) | ✅ *Carousel* |
 | | Multi Action Toggle | Alternates actions | ✅ *Toggle* |
 | | ActionWheel, ActionTrigger | Knob variants | ✖ knob |
 | | Delay | Pause between steps | ✅ *Wait* |
 | Network | UDP | Sends a UDP message (home automation, lighting…) | ➕ |
 | OBS Studio (v2) | Record, Stream, Virtual camera, Scene | | ✅ OBS Studio group |
 | | Audio Mixer | Mute/unmute a source | ✅ *Source audio on/off* |
-| | Source Visibility, Studio Mode, Screenshot, Transition | | ➕ one obs-websocket request each |
+| | Source Visibility, Studio Mode, Screenshot, Transition | | ✅ OBS Studio group |
 | | 绿幕背景图 UP / DN | Green-screen background up/down (OBS hotkeys) | ✅ *Keyboard shortcut* bound to the OBS hotkey |
 | Pages | Previous page, Next page, Go to page | | ✅ |
-| | Page Indicator | Key showing the page number | 🧩 |
+| | Page Indicator | Key showing the page number | ✅ *Page number* (live key) |
 | | change page | Knob | ✖ knob |
 | Text (plain.text) | Text | Text on a secondary screen | ✖ other hardware |
-| Go back / Create Folder | Go back, Create Folder | A key that opens a sub-page of keys, and the way back | ➕ folders (pages already exist) |
+| Go back / Create Folder | Go back, Create Folder | A key that opens a sub-page of keys, and the way back | ✅ *Go to page* in, *Back (previous page)* out |
 | Scene Shift | Scene Shift | Switches to another saved profile | ➕ (one profile per D3 here; pages cover most uses) |
 | Quick Control | Sleep | Sleep or hibernate the PC | ➕ |
 | | Switch screen | Win+P | ✅ *Keyboard shortcut* |
@@ -77,7 +77,7 @@ remains possible later as an opt-in experiment; see *Possible next steps* below.
 | | Notification, Search bar | Win+N, Win+S | ✅ *Keyboard shortcut* |
 | | Control panel | | ✅ *Open program or file* with `control.exe` |
 | Soundboard | Play Audio | | ✅ *Play a sound* |
-| | Stop Audio | Stops all sounds | ➕ |
+| | Stop Audio | Stops all sounds | ✅ *Stop sounds* |
 | KnobOperatingGroup | KnobOperatingGroup | Knob | ✖ knob |
 | close | Close | Closes an app | ✅ *Close program* |
 | Hotkey | Hotkey | | ✅ *Keyboard shortcut* |
@@ -98,10 +98,11 @@ remains possible later as an opt-in experiment; see *Possible next steps* below.
 | Plugin (author, version) | Runtime | Actions | CyberAxon Desk |
 | :--- | :--- | :--- | :--- |
 | Discord (MiraBox 1.0.260804) | JavaScript | Mic mute, Deafen | ✅ through Discord keybinds |
-| | | Push to talk, Toggle voice activation | ➕ Discord keybinds exist for both |
+| | | Push to talk, Toggle voice activation | ✅ *Discord push-to-talk* (held while the finger rests on the key); voice activation ➕ through its keybind |
 | | | Voice channel, Text channel, Notifications, User volume, Volume, Soundboard, Set audio devices, Camera on/off, Screen share on/off | ✖ these use Discord's local RPC (`discord-ipc` pipe, OAuth scopes `rpc.voice.read/write`) with **Mirabox's Discord-approved client ID**. Discord grants those scopes only to approved applications; this project would need its own approval (borrowing Mirabox's ID is not an option) |
 | obs studio (MiraBox 1.0.260826) | JavaScript | record, record pause, stream, virtual camera, replay buffer save, scene, audio mixer | ✅ |
-| | | chapter marker, replay buffer on/off, scene collection, profile, source visibility, media source control, studio mode, transition, filter, screenshot, scene transition | ➕ one obs-websocket request each (same interface as ours) |
+| | | chapter marker, replay buffer on/off, scene collection, profile, source visibility, media source control, studio mode, transition, filter, screenshot | ✅ OBS Studio group |
+| | | scene transition (choose the transition) | ➕ one obs-websocket request |
 | Switch audio devices (Mirabox 1.0.260814) | native program | Switch audio devices | ✅ *Set audio output/input*, *Next audio output* |
 | pr — Premiere Pro (Mirabox 1.0.1) | JavaScript | Copy, Paste, Cut, Play, Delete, Undo, Add Edit, Effects panel, Full screen, Razor, Pen, Rectangle, Ripple edit, Add marker, timeLine | ✅ *Keyboard shortcut* with Premiere's shortcuts (Premiere support was left out on purpose) |
 | ETS2 Hotkey (hotspot 1.0.0) | built-in hotkeys | 15 Euro Truck Simulator 2 controls (ignition, cruise, lights, wipers, gears, indicators…) | ✅ *Keyboard shortcut* with the game's keys |
@@ -111,10 +112,10 @@ remains possible later as an opt-in experiment; see *Possible next steps* below.
 | musicalrhythm (MiraBox 1.0.0) | JavaScript | Spectrum 1–5 (图谱) | 🧩 audio spectrum on the keys |
 | MusicalRhythm (MiraBox 1.0.0) | HTML | MusicalRhythm | 🧩 |
 | Useful notes (HotSpot 1.0.2) | HTML | Remember things, Record to-do | 🧩 |
-| calendar / Calendar (HotSpot 2.0.0, two copies) | HTML | Today's date | 🧩 |
-| DateTime (MiraBox 2.0.0) | HTML | Date and time | 🧩 |
-| Time (MiraBox 1.0.0) | HTML | Time, Stopwatch, Timer | 🧩 |
-| Time Options (HotSpot 2.0.1) | HTML | World time, Timer, Countdown | 🧩 |
+| calendar / Calendar (HotSpot 2.0.0, two copies) | HTML | Today's date | ✅ *Clock* live key, date format |
+| DateTime (MiraBox 2.0.0) | HTML | Date and time | ✅ *Clock* live key |
+| Time (MiraBox 1.0.0) | HTML | Time, Stopwatch, Timer | ✅ live keys |
+| Time Options (HotSpot 2.0.1) | HTML | World time, Timer, Countdown | ✅ live keys (*World time*, *Timer*, *Countdown to a date*) |
 | Weather query (MiraBox 2.0.260818) | HTML | Weather for a city | 🧩 and a weather service |
 | Screensaver (MiraBox 1.0.260313) | HTML | Animated pictures across the keys | 🧩 (not the D3's own screensavers, which the app already handles) |
 | Eat Gold Coins, Water tank, Pigment mixing (MiraBox) | HTML | Small animations and games on the keys | 🧩 |
@@ -123,11 +124,13 @@ remains possible later as an opt-in experiment; see *Possible next steps* below.
 
 In order of usefulness for the D3, each independent of the others:
 
-1. **More OBS actions** (source visibility, studio mode, transitions, screenshot, chapter marker, replay buffer,
-   scene collection, profile, filters, media control): a few lines each in `ActionRunner`, same `ObsClient`.
-2. **Small additions**: PC sleep, stop all sounds, UDP message, Discord push-to-talk and voice-activation keybinds,
-   carousel (*LunBo*: N actions in turn), D3 screen off/brightness as key actions (screen off to be verified first).
-3. **Folders**: a key that opens a sub-page and a key to go back.
-4. **Live keys**: a key whose icon the app redraws on a timer and sends with `BAT` (clock, timer, countdown, page
-   number, OBS recording state). One mechanism would unlock most 🧩 rows.
-5. **Hosting Stream Dock/Elgato plugins** (opt-in, experimental): only if people ask for it, for the reasons above.
+Done in 0.9.5: the other OBS actions, folders (*Go to page* + *Back*), and live keys (clock, stopwatch, timer, page
+number, OBS recording/streaming state, world time, countdown to a date), brightness keys, stop sounds, Discord
+push-to-talk, carousel, and a program's own volume (up, down, mute: not in the official app). Live keys are one
+mechanism (`Keys/LiveKeys.cs`), so more of the 🧩 rows (weather, notes) are each a new face there; weather needs an
+online service.
+
+Still open, each independent of the others:
+
+1. **Small additions**: PC sleep, UDP message, Discord voice-activation keybind.
+2. **Hosting Stream Dock/Elgato plugins** (opt-in, experimental): only if people ask for it, for the reasons above.

@@ -14,7 +14,7 @@ body:
     attributes:
       label: CyberAxon Desk version
       description: Bottom of the left panel.
-      placeholder: "beta 0.6.0"
+      placeholder: "beta 0.9.5"
     validations:
       required: true
   - type: dropdown
@@ -40,6 +40,11 @@ body:
       description: What you did, what you expected, what the app and the D3's screen did instead. Screenshots or photos help.
     validations:
       required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Notification-area icon → Open the log folder → attach cyberaxon.log (drag it here), or paste the lines around the problem. It holds no passwords or typed text.
   - type: input
     id: windows
     attributes:

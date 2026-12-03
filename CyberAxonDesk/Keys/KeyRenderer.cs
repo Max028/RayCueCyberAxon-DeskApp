@@ -21,12 +21,18 @@ public static class KeyRenderer
     static readonly Brush GlyphBrush = Frozen(new SolidColorBrush(Color.FromRgb(0xF2, 0xF4, 0xF5)));
     static readonly Brush AccentBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x58, 0xFF, 0x84)));
 
+    static readonly Brush AlertTile = Frozen(new LinearGradientBrush(Color.FromRgb(0x5A, 0x12, 0x12), Color.FromRgb(0x24, 0x06, 0x06), 90));
+    static readonly Brush AlertEdge = Frozen(new SolidColorBrush(Color.FromRgb(0xFF, 0x4D, 0x4D)));
+    static readonly Brush MutedBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x9A, 0xA8, 0xA0)));
+    static readonly Typeface FaceType = new(new FontFamily("Bahnschrift, Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+
     /// <summary>The bytes sent to the device, or null for an empty key.</summary>
-    public static byte[]? DeviceImage(KeyConfig? key, bool pressed = false) =>
-        key == null ? null : ScreenImage.Jpeg(ScreenImage.ForDevice(Draw(key, D3Protocol.KeyImageSize, pressed, onDevice: true)), 92);
+    public static byte[]? DeviceImage(KeyConfig? key, bool pressed = false, KeyFace? face = null) =>
+        key == null ? null : ScreenImage.Jpeg(ScreenImage.ForDevice(Draw(key, D3Protocol.KeyImageSize, pressed, onDevice: true, face)), 92);
 
     /// <param name="onDevice">Fill the corners black, as the device screen is; the app draws on a transparent ground.</param>
-    public static BitmapSource Draw(KeyConfig key, int size, bool pressed = false, bool onDevice = false)
+    /// <param name="face">A live key's text (clock, timer, OBS state): drawn instead of the icon, unless the key has a picture.</param>
+    public static BitmapSource Draw(KeyConfig key, int size, bool pressed = false, bool onDevice = false, KeyFace? face = null)
     {
         var dv = new DrawingVisual();
         using (var dc = dv.RenderOpen())
@@ -44,6 +50,21 @@ public static class KeyRenderer
                 double w = picture.PixelWidth * scale, h = picture.PixelHeight * scale;
                 dc.DrawImage(picture, new Rect(tile.X + (tile.Width - w) / 2, tile.Y + (tile.Height - h) / 2, w, h));
                 dc.Pop();
+            }
+            else if (face != null)
+            {
+                bool alert = face.Tone == FaceTone.Alert;
+                dc.DrawRoundedRectangle(alert ? AlertTile : TileBrush, new Pen(alert ? AlertEdge : EdgeBrush, Math.Max(1, size / 64.0)), Inset(tile, 0.5), radius, radius);
+                var main = FitText(face.Text, tile.Width * 0.86, tile.Width * (face.Text.Length <= 3 ? 0.42 : 0.30),
+                                   face.Tone == FaceTone.Running ? AccentBrush : GlyphBrush);
+                bool sub = face.Sub != null;
+                double cy = tile.Y + tile.Height * (key.Title.Length > 0 ? 0.36 : sub ? 0.42 : 0.5);
+                dc.DrawText(main, new Point(tile.X + (tile.Width - main.Width) / 2, cy - main.Height / 2));
+                if (sub)
+                {
+                    var small = FitText(face.Sub!, tile.Width * 0.86, tile.Width * 0.17, alert ? GlyphBrush : MutedBrush);
+                    dc.DrawText(small, new Point(tile.X + (tile.Width - small.Width) / 2, cy + main.Height / 2 - small.Height * 0.15));
+                }
             }
             else
             {
@@ -72,6 +93,17 @@ public static class KeyRenderer
 
     static FormattedText Text(string s, FontFamily family, double em, Brush brush, int size) =>
         new(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(family, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), em, brush, 1.0);
+
+    /// <summary>Text at <paramref name="em"/>, shrunk until it fits <paramref name="width"/> (long clock or date strings).</summary>
+    static FormattedText FitText(string s, double width, double em, Brush brush)
+    {
+        while (true)
+        {
+            var t = new FormattedText(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, FaceType, em, brush, 1.0);
+            if (t.Width <= width || em < 6) return t;
+            em *= 0.9;
+        }
+    }
 
     static Rect Inset(Rect r, double d) { r.Inflate(-d, -d); return r; }
 

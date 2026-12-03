@@ -34,10 +34,12 @@ public sealed class D3Device : IDisposable
     public bool PortsLeft { get; set; } = true;
     /// <summary>Screen brightness in percent, sent whenever the device (re)connects.</summary>
     public int Brightness { get; set; } = 100;
-    /// <summary>The mode the screen is put in whenever the device (re)connects or powers back on.</summary>
+    /// <summary>The mode the screen is put in at the first connection after the app starts.</summary>
     public ScreenMode StartMode { get; set; }
     /// <summary>The mode the screen is in now.</summary>
     public ScreenMode Mode { get; private set; }
+    /// <summary>The screen was turned off by the app (HAN): kept off if the device reconnects meanwhile.</summary>
+    public bool ScreenOff { get; private set; }
 
     public LinkState State { get; private set; } = LinkState.Searching;
     /// <summary>USB ID of the connected device when it is an opted-in model other than the D3, else null.</summary>
@@ -45,13 +47,17 @@ public sealed class D3Device : IDisposable
     public string? LastError { get; private set; }
 
     public event Action? StateChanged;
-    /// <summary>A tap on key 0-11: finger down and up on the same key without moving. Swipes never count.</summary>
-    public event Action<int>? KeyTapped;
+    /// <summary>A tap on key 0-11: finger down and up on the same key without moving (long or short). Swipes never count.</summary>
+    public event Action<KeyTap>? KeyTapped;
+    /// <summary>A finger came down on key 0-11 (keys on screen). The D3 sends nothing more until it lifts or moves.</summary>
+    public event Action<int>? KeyPressStarted;
+    /// <summary>The finger lifted, moved (a swipe) or the screen changed: any press in progress is over.</summary>
+    public event Action? KeyPressEnded;
     /// <summary>The screen changed mode without the app asking: a swipe on the device, or the start screen on (re)connect.</summary>
     public event Action<ScreenMode>? ModeChangedOnDevice;
 
-    int _touchKey = -1;
-    bool _touchMoved;
+    readonly TouchTracker _touch = new();
+    bool _startScreenShown;
 
     public D3Device(ScreenMode startMode)
     {
@@ -92,8 +98,12 @@ public sealed class D3Device : IDisposable
         _transport = t;
         ExperimentalId = t.IsExperimental ? t.Id : null;
         var before = Mode;
-        Mode = StartMode; // not the last mode used: the user picked what the D3 shows when it comes back
+        // The start screen applies once, when the app starts. Later reconnections (PC asleep and awake, the dock's
+        // button, the restart after a GIF upload) bring back the last screen the user was on.
+        if (!_startScreenShown) Mode = StartMode;
+        _startScreenShown = true;
         SetUp();
+        Log.Info($"D3 connected ({t.Id.Vid:X4}:{t.Id.Pid:X4}{(t.IsExperimental ? ", experimental model" : "")}); screen {Mode}");
         LastError = null;
         State = LinkState.Connected;
         StateChanged?.Invoke();
@@ -109,18 +119,29 @@ public sealed class D3Device : IDisposable
         Send(D3Protocol.Brightness(Brightness));
         Send(D3Protocol.Mode(ScreenMode.Keys));
         SendAllKeys();
-        if (Mode == ScreenMode.Keys) return;
-        Thread.Sleep(SettleAfterKeys); // timer thread, holding _op: nothing else is sent meanwhile
-        Send(D3Protocol.Mode(Mode));
+        if (Mode != ScreenMode.Keys)
+        {
+            Thread.Sleep(SettleAfterKeys); // a background thread holding _op (connect or wake): nothing else is sent meanwhile
+            Send(D3Protocol.Mode(Mode));
+        }
+        if (ScreenOff) Send(D3Protocol.ScreenOff()); // reconnected while the PC is locked: stay dark
     }
 
-    void SendAllKeys()
+    /// <summary>
+    /// Draws every key. With <paramref name="clearAll"/> it starts with CLE FF, the only command that clears the key
+    /// screen's background: the screensaver and the keys share one drawing surface, and without it the keys reached
+    /// from the screensaver showed the frozen picture behind the icons (seen 2026-12-03). CLE FF then icons, sent on a
+    /// swipe to the keys, gave a black background and no jump back (verified 2026-12-03, 11 arrivals). Without
+    /// clearAll, the per-key clears of the screen-off wake on the GIF are kept, as tested there.
+    /// </summary>
+    void SendAllKeys(bool clearAll = true)
     {
-        Send(D3Protocol.Clear(0xFF));
+        if (clearAll) Send(D3Protocol.Clear(0xFF));
         for (int i = 0; i < D3Protocol.KeyCount; i++)
         {
             var jpeg = KeyImage(i);
             if (jpeg != null) SendKeyImage(i, jpeg);
+            else if (!clearAll) Send(D3Protocol.Clear((byte)(i + 1)));
         }
         Send(D3Protocol.Apply());
     }
@@ -138,6 +159,7 @@ public sealed class D3Device : IDisposable
         t?.Dispose();
         if (State != LinkState.Searching || error != null)
         {
+            if (State == LinkState.Connected) Log.Info("D3 disconnected" + (error != null ? ": " + error : ""));
             State = LinkState.Searching;
             LastError = error;
             StateChanged?.Invoke();
@@ -147,6 +169,7 @@ public sealed class D3Device : IDisposable
     void SetError(string? error)
     {
         if (LastError == error) return;
+        if (error != null) Log.Warn("D3 not available: " + error);
         LastError = error;
         StateChanged?.Invoke();
     }
@@ -163,24 +186,18 @@ public sealed class D3Device : IDisposable
         if (D3Protocol.Parse(payload) is not { } reply) return;
         if (reply.IsModeChange)
         {
-            _touchKey = -1;
+            _touch.Reset();
+            KeyPressEnded?.Invoke();
             Mode = (ScreenMode)reply.A;
+            Log.Info($"Screen switched on the D3: {Mode}");
             ModeChangedOnDevice?.Invoke(Mode);
             return;
         }
         if (reply.IsKeyEvent)
         {
-            int key = reply.A - 1;
-            switch (reply.B)
-            {
-                case 1: _touchKey = key; _touchMoved = false; break;
-                case 2: _touchMoved = true; break;
-                case 0:
-                    bool tap = key == _touchKey && !_touchMoved && Mode == ScreenMode.Keys;
-                    _touchKey = -1;
-                    if (tap) KeyTapped?.Invoke(key);
-                    break;
-            }
+            if (reply.B == 1 && Mode == ScreenMode.Keys) KeyPressStarted?.Invoke(reply.A - 1);
+            else if (reply.B is 0 or 2) KeyPressEnded?.Invoke(); // raised before the tap, so a repeat stops first
+            if (_touch.Feed(reply.A, reply.B, Mode == ScreenMode.Keys, DateTime.UtcNow) is { } tap) KeyTapped?.Invoke(tap);
             return;
         }
         _replies.Writer.TryWrite(reply);
@@ -197,6 +214,7 @@ public sealed class D3Device : IDisposable
             if (_transport == null) throw new IOException(L.ErrDisconnected);
             await Task.Run(() => work(ct), ct);
         }
+        catch (Exception e) when (Log.Error("D3 operation failed", e)) { throw; } // logs, never catches
         catch (IOException) when (_transport != null && !D3Transport.IsPresent()) { Drop(null); throw; }
         finally { _op.Release(); }
     }
@@ -209,6 +227,34 @@ public sealed class D3Device : IDisposable
             Send(D3Protocol.Mode(mode));
             // The key screen comes up blank until its icons are drawn again (seen on the D3: keys reappeared only when touched).
             if (mode == ScreenMode.Keys) SendAllKeys();
+        });
+    }
+
+    /// <summary>
+    /// Screen off (HAN), or back on: the key icons are drawn again while the screen is still off, then DIS. The time
+    /// off empties the key screen (the D3 then drops it from its swipe rotation), and drawing them after DIS through
+    /// MOD '2' flashed the keys over the GIF or screensaver. Icons sent while off, with no MOD, are kept, and DIS comes
+    /// back straight on the screen it was on (both verified 2026-12-02, see docs/protocol.md). Remembered across reconnections.
+    /// </summary>
+    public Task SetScreen(bool on)
+    {
+        ScreenOff = !on;
+        return _transport == null ? Task.CompletedTask : Run(ct =>
+        {
+            if (!on) { Send(D3Protocol.ScreenOff()); return; }
+            if (Mode == ScreenMode.Screensaver)
+            {
+                // On the screensaver, icons sent with no MOD land on the picture, and icons (or CLE FF) sent while off
+                // through the key screen are not kept. MOD '2', STP, MOD '1' while still off, with no pauses, leaves
+                // the picture clean and keeps the key screen in the swipe rotation (tests of 2026-12-03); its icons
+                // come back when the user swipes to it (OnDeviceMode refreshes them).
+                Send(D3Protocol.Mode(ScreenMode.Keys));
+                Send(D3Protocol.Apply());
+                Send(D3Protocol.Mode(ScreenMode.Screensaver));
+            }
+            else SendAllKeys(clearAll: false); // GIF or keys: kept as drawn, no flash (verified on the GIF, 2026-12-02)
+            Send(D3Protocol.Wake());
+            Send(D3Protocol.Brightness(Brightness));
         });
     }
 
@@ -238,6 +284,7 @@ public sealed class D3Device : IDisposable
     /// <summary>Stores a screensaver (JPEG already rotated for the device) in slot 1-3 and shows the screensavers.</summary>
     public Task UploadScreensaver(int slot, byte[] jpeg, IProgress<double>? progress) => Run(ct =>
     {
+        Log.Info($"Screensaver upload: slot {slot}, {jpeg.Length / 1024.0:0.0} KB");
         Mode = ScreenMode.Screensaver;
         Send(D3Protocol.Mode(ScreenMode.Screensaver));
         ct.WaitHandle.WaitOne(SettleAfterMode);
@@ -257,6 +304,7 @@ public sealed class D3Device : IDisposable
         // Apply even after a failure: it releases a device left waiting for data.
         Send(D3Protocol.Apply());
         if (!ok) throw new IOException(L.ErrNoAck);
+        Log.Info($"Screensaver stored in slot {slot}");
     });
 
     /// <summary>
@@ -267,6 +315,7 @@ public sealed class D3Device : IDisposable
     /// </summary>
     public Task UploadGif(byte[] mov, IProgress<double>? progress) => Run(ct =>
     {
+        Log.Info($"GIF upload: {mov.Length / 1024.0:0.0} KB video");
         Mode = ScreenMode.Gif;
         Send(D3Protocol.Mode(ScreenMode.Gif));
         ct.WaitHandle.WaitOne(SettleAfterMode);
@@ -289,6 +338,7 @@ public sealed class D3Device : IDisposable
         if (!done) done = WaitFor(r => r.IsAck, TimeSpan.FromSeconds(60), ct) != null;
         Send(D3Protocol.Apply());
         if (!done) throw new IOException(L.ErrNoAck);
+        Log.Info($"GIF sent in windows of {window} packets; the D3 restarts on it"); 
     });
 
     void SendChunks(byte[] data, IProgress<double>? progress, CancellationToken ct)

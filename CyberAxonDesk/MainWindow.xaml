@@ -18,18 +18,20 @@
     <!-- ============ Title bar ============ -->
     <DockPanel Height="42" VerticalAlignment="Top">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-            <Button x:Name="LangButton" Style="{StaticResource TitleBtn}" Width="NaN" Click="Language_Click" Margin="0,0,4,0"
-                    ToolTip="{x:Static local:L.LanguageTitle}" AutomationProperties.Name="{x:Static local:L.LanguageTitle}">
-                <StackPanel Orientation="Horizontal" Margin="12,0">
-                    <TextBlock Text="&#xE774;" FontFamily="{StaticResource Icons}" FontSize="12" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="LangCode" Margin="7,0,0,0" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                </StackPanel>
+            <Button x:Name="SettingsButton" Style="{StaticResource TitleBtn}" Click="Settings_Click" Margin="0,0,4,0"
+                    ToolTip="{x:Static local:L.SettingsTitle}" AutomationProperties.Name="{x:Static local:L.SettingsTitle}">
+                <Grid>
+                    <TextBlock Text="&#xE713;" FontFamily="{StaticResource Icons}" FontSize="14" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    <!-- Lit when a newer version is on GitHub -->
+                    <Ellipse x:Name="UpdateDot" Width="7" Height="7" Fill="{StaticResource Neon}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                             Margin="0,-3,-5,0" Visibility="Collapsed"/>
+                </Grid>
             </Button>
             <Button Style="{StaticResource CaptionBtn}" Content="&#xE921;" Click="Minimize_Click"
                     ToolTip="{x:Static local:L.Minimize}" AutomationProperties.Name="{x:Static local:L.Minimize}"/>
             <Button x:Name="MaxButton" Style="{StaticResource CaptionBtn}" Content="&#xE922;" Click="Maximize_Click"
                     ToolTip="{x:Static local:L.Maximize}" AutomationProperties.Name="{x:Static local:L.Maximize}"/>
-            <Button Style="{StaticResource CloseBtn}" Content="&#xE8BB;" Click="Close_Click"
+            <Button x:Name="CloseButton" Style="{StaticResource CloseBtn}" Content="&#xE8BB;" Click="Close_Click"
                     ToolTip="{x:Static local:L.CloseToTray}" AutomationProperties.Name="{x:Static local:L.CloseToTray}"/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
@@ -134,16 +136,7 @@
                             <RadioButton x:Name="StartGif" Style="{StaticResource Segment}" GroupName="Start" Checked="StartScreen_Checked" Content="GIF"/>
                         </UniformGrid>
                     </Border>
-                    <TextBlock Text="{x:Static local:L.StartScreenHint}" Style="{StaticResource Hint}" Margin="2,8,0,0"/>
-
-                    <DockPanel Margin="0,22,0,0">
-                        <ToggleButton x:Name="AutoStart" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="AutoStart_Click" VerticalAlignment="Center"
-                                      AutomationProperties.Name="{x:Static local:L.StartWithWindows}"/>
-                        <StackPanel>
-                            <TextBlock Text="{x:Static local:L.StartWithWindows}" FontSize="13"/>
-                            <TextBlock Text="{x:Static local:L.StartWithWindowsHint}" Style="{StaticResource Hint}" Margin="0,2,12,0"/>
-                        </StackPanel>
-                    </DockPanel>
+                    <TextBlock Text="{x:Static local:L.StartScreenHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="2,8,0,0"/>
                 </StackPanel>
             </DockPanel>
         </ContentControl>
@@ -191,6 +184,14 @@
                                 <Border Style="{StaticResource SegmentTrack}">
                                     <StackPanel x:Name="PageButtons" Orientation="Horizontal"/>
                                 </Border>
+                                <!-- This page comes up by itself while a chosen program is in front -->
+                                <Button x:Name="PageAppButton" Style="{StaticResource GhostBtn}" Click="PageApp_Click" Margin="10,0,0,0"
+                                        ToolTip="{x:Static local:L.PageAppHint}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE71B;" Style="{StaticResource Glyph}" FontSize="12"/>
+                                        <TextBlock x:Name="PageAppText" Margin="7,0,0,0" MaxWidth="180" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                         </DockPanel>
 

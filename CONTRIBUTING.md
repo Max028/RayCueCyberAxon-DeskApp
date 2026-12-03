@@ -21,7 +21,8 @@ code map, the build commands and the device safety rules.
 
 ## Pull requests
 
-1. Build with 0 warnings and 0 errors: `dotnet build -c Debug` in `CyberAxonDesk`.
+1. Build with 0 warnings and 0 errors and pass the tests: `dotnet build CyberAxonDesk.sln -c Debug`, then
+   `dotnet test CyberAxonDesk.sln`. GitHub Actions runs both on every pull request.
 2. Test on the hardware you have, and say in the pull request what you tested on which device. A change to device code
    that was not run on a device is a draft.
 3. Keep the D3 working: if you cannot test on a D3, keep your change behind the model it is for.

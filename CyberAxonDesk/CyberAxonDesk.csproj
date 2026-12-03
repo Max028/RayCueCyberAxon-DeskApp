@@ -12,8 +12,8 @@
     <RootNamespace>CyberAxonDesk</RootNamespace>
     <Product>CyberAxon Desk</Product>
     <AssemblyTitle>CyberAxon Desk</AssemblyTitle>
-    <!-- Beta until it has run for a while on more PCs: the footer reads "CyberAxon Desk beta 0.6.0" -->
-    <Version>0.6.0-beta</Version>
+    <!-- Beta until it has run for a while on more PCs: the footer reads "CyberAxon Desk beta 0.9.5" -->
+    <Version>0.9.5-beta</Version>
     <Description>Unofficial control app for the RayCue CyberAxon D3 dock</Description>
     <Company>Max028</Company>
     <Authors>Max028 and contributors</Authors>
@@ -38,6 +38,11 @@
     <!-- WinForms brings global usings that clash with WPF names. -->
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The tests (tests/CyberAxonDesk.Tests) check internal helpers such as the OBS password answer. -->
+    <InternalsVisibleTo Include="CyberAxonDesk.Tests" />
   </ItemGroup>
 
   <ItemGroup>

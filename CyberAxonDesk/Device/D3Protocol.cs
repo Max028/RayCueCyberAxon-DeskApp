@@ -37,6 +37,8 @@ public static class D3Protocol
     public static byte[] Connect() => Command("CONNECT");
     /// <summary>Wakes the screen. Sent with QUC whenever the official app opens the device.</summary>
     public static byte[] Wake() => Command("DIS");
+    /// <summary>Turns the screen off; the controller stays on USB and DIS turns it back on (verified on the D3). LIG 0 only dims.</summary>
+    public static byte[] ScreenOff() => Command("HAN");
     /// <summary>Opening handshake of the official app; the meaning of the bytes is unknown, they are sent unchanged.</summary>
     public static byte[] Handshake() => Command("QUC", 0x4D, 0x44, 0x11, 0x11, 0x00, 0x11, 0x00, 0x11);
     public static byte[] Mode(ScreenMode mode) => Command("MOD", 0, 0, (byte)mode);

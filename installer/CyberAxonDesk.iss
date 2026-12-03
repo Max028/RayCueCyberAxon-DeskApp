@@ -2,7 +2,7 @@
 ; Build: dotnet publish -c Release (in CyberAxonDesk), then ISCC installer\CyberAxonDesk.iss
 
 #define AppName "CyberAxon Desk"
-#define AppVersion "0.6.0"
+#define AppVersion "0.9.5"
 #define AppExe "CyberAxonDesk.exe"
 #define Publish "..\CyberAxonDesk\bin\Release\net9.0-windows\win-x64\publish"
 
@@ -67,6 +67,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; Update from the app (Settings → Updates runs this installer with /SILENT): start the new version again by itself.
+Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: WizardSilent
 
 [UninstallDelete]
 ; Settings, key pages and previews written next to the exe.
@@ -78,4 +80,20 @@ Type: files; Name: "{userstartup}\{#AppName}.lnk"
 function RayCueStartsWithWindows: Boolean;
 begin
   Result := RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'RayCue CyberAxon');
+end;
+
+// Started by the app's "Download and install" (/FROMAPP=1 /SILENT): the app quits right after starting Setup, so wait
+// up to 10 s for it to be gone. Otherwise the AppMutex check finds it still closing and a silent Setup cancels (seen
+// in the setup log: "Defaulting to Cancel for suppressed message box ... in esecuzione").
+function InitializeSetup(): Boolean;
+var
+  i: Integer;
+begin
+  if ExpandConstant('{param:FROMAPP|0}') = '1' then
+    for i := 1 to 100 do
+    begin
+      if not CheckForMutexes('CyberAxonDesk.Instance.Mutex') then Break;
+      Sleep(100);
+    end;
+  Result := True;
 end;

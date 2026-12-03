@@ -34,25 +34,30 @@ rarely answers over USB.
 | HID open/read/write (Win32, no packages), accepted IDs | `CyberAxonDesk/Device/D3Transport.cs` |
 | Connection, keep-alive, set-up, uploads, touch → tap | `CyberAxonDesk/Device/D3Device.cs` |
 | Images, GIF decoding, MJPEG .mov writer | `CyberAxonDesk/Media/` |
-| Key model, actions, rendering | `CyberAxonDesk/Keys/` (`ActionCatalog` lists them, `ActionRunner` runs them; OBS in `ObsClient`, sound devices in `AudioDevices`, stored passwords in `Secret`) |
+| Key model, actions, rendering | `CyberAxonDesk/Keys/` (`ActionCatalog` lists them, `ActionRunner` runs them; OBS in `ObsClient`, sound devices in `AudioDevices`, one program's volume in `AppVolume`, live faces in `LiveKeys`, stored passwords in `Secret`) |
 | The official app's plugins vs ours, and what to add next | [docs/official-plugins.md](docs/official-plugins.md) |
-| UI | `CyberAxonDesk/MainWindow.xaml(.cs)`, `Theme.xaml` |
+| UI | `CyberAxonDesk/MainWindow.xaml(.cs)` (start, device, grid with copy/paste/drag, pages), `MainWindow.Library.cs`, `MainWindow.Editor.cs`, `MainWindow.Media.cs` (screensavers, galleries, GIF), `MainWindow.Live.cs` (live keys, Back, page per program, dark when locked), `SettingsWindow.xaml(.cs)`, `WhatsNewWindow.xaml(.cs)` (once after an update; notes in `L.NotesFor`), `GlobalHotkey.cs` (shortcut to open the app), `Theme.xaml` |
 | Strings (Italian + English, `T(it, en)`) | `CyberAxonDesk/L.cs` — every visible string goes here |
 | Settings (portable, next to the exe) | `CyberAxonDesk/AppSettings.cs` — `ExtraDevices` is the opt-in for untested models |
 | Installer (Inno Setup, per user) | `installer/CyberAxonDesk.iss` |
+| Log for bug reports (`CyberAxonData\logs`), unexpected-error handling | `CyberAxonDesk/Log.cs`, `App.xaml.cs` |
+| Tap/swipe rules | `CyberAxonDesk/Device/TouchTracker.cs` |
+| Tests, CI | `tests/CyberAxonDesk.Tests/`, `.github/workflows/` (release: tag `beta-vX.Y.Z` must equal the csproj and .iss versions) |
 | Investigation tools | `tools/` (see docs/porting-a-new-model.md) |
 
 ## Build and check
 
 ```powershell
+dotnet build CyberAxonDesk.sln -c Debug                 # must stay at 0 warnings, 0 errors
+dotnet test CyberAxonDesk.sln                           # no device needed; add a test with every fix that allows one
 cd CyberAxonDesk
-dotnet build -c Debug                                   # must stay at 0 warnings, 0 errors
-bin\Debug\net9.0-windows\win-x64\CyberAxonDesk.exe --screenshot=shot.png --tab=keys|saver|gif [--select=n] [--lang=en]
+bin\Debug\net9.0-windows\win-x64\CyberAxonDesk.exe --screenshot=shot.png --tab=keys|saver|gif|settings|whatsnew [--select=n] [--lang=en]
 dotnet publish -c Release                               # then: ISCC installer\CyberAxonDesk.iss
 ```
 
 `--screenshot` renders the window to a PNG without opening the device: use it to check UI changes, and look at it.
-The app is single-instance: close the running copy (tray → Exit) before starting another or building over its exe.
+`--select` counts keys from 1. It runs beside an open copy; anything else is single-instance: close the running copy
+(tray → Exit) before starting another or building over its exe. Add release notes for each version in `L.NotesFor`.
 
 ## Conventions
 

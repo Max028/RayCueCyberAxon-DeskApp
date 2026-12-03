@@ -59,7 +59,7 @@ public static class ObsClient
     }
 
     /// <summary>The protocol's answer: base64(sha256(base64(sha256(password + salt)) + challenge)).</summary>
-    static string Answer(string password, string salt, string challenge)
+    internal static string Answer(string password, string salt, string challenge)
     {
         var secret = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(password + salt)));
         return Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(secret + challenge)));

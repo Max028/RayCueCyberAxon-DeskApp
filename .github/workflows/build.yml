@@ -1,0 +1,27 @@
+# Every push to main and every pull request: build with warnings as errors (the project stays at 0) and run the tests.
+# The tests need no D3; device behaviour is still checked by hand on the hardware (see CONTRIBUTING.md).
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Build (0 warnings)
+        run: dotnet build CyberAxonDesk.sln -c Debug -warnaserror
+
+      - name: Test
+        run: dotnet test CyberAxonDesk.sln -c Debug --no-build --logger "console;verbosity=normal"

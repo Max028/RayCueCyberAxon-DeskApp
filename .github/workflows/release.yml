@@ -1,0 +1,74 @@
+# A tag beta-vX.Y.Z (pushed, or made by creating a release on GitHub) builds the installer from exactly that commit and
+# attaches it to the release, with its SHA-256. If the release does not exist yet, a draft pre-release is created for the
+# notes to be written in. The tag must match <Version>X.Y.Z-beta</Version> and the installer's AppVersion, so a release
+# can never carry an installer of another version (it happened once by hand: a rebuilt 0.6.0 differed from the published one).
+name: Release installer
+
+on:
+  push:
+    tags: ['beta-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build, e.g. beta-v0.9.5
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Check that tag, app and installer versions agree
+        shell: pwsh
+        run: |
+          if ($env:TAG -notmatch '^beta-v(\d+\.\d+\.\d+)$') { throw "Tag '$env:TAG' is not beta-vX.Y.Z" }
+          $v = $Matches[1]
+          $app = ([xml](Get-Content CyberAxonDesk/CyberAxonDesk.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $iss = (Select-String -Path installer/CyberAxonDesk.iss -Pattern '#define AppVersion "(.+)"').Matches[0].Groups[1].Value
+          if ($app -ne "$v-beta") { throw "CyberAxonDesk.csproj has $app, the tag says $v-beta" }
+          if ($iss -ne $v) { throw "CyberAxonDesk.iss has $iss, the tag says $v" }
+          "VERSION=$v" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build and test
+        run: |
+          dotnet build CyberAxonDesk.sln -c Debug -warnaserror
+          dotnet test CyberAxonDesk.sln -c Debug --no-build
+
+      - name: Publish the app
+        working-directory: CyberAxonDesk
+        run: dotnet publish -c Release
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\CyberAxonDesk.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+
+      - name: Attach to the release
+        shell: pwsh
+        run: |
+          $file = "dist/CyberAxonDesk-Setup-$env:VERSION-beta.exe"
+          $hash = (Get-FileHash $file -Algorithm SHA256).Hash
+          $size = '{0:N1}' -f ((Get-Item $file).Length / 1MB)
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG $file --clobber
+          } else {
+            $notes = "Draft: write the notes, then publish.`n`n## Checksum`n`n``CyberAxonDesk-Setup-$env:VERSION-beta.exe`` ($size MB)`nSHA-256: ``$hash``"
+            gh release create $env:TAG $file --draft --prerelease --title "CyberAxon Desk beta $env:VERSION" --notes $notes
+          }
+          "Installer: $file ($size MB), SHA-256 $hash" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8

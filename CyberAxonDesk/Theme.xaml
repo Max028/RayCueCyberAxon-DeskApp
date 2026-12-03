@@ -447,10 +447,12 @@
         <Setter Property="Foreground" Value="{StaticResource Muted}"/>
     </Style>
 
-    <!-- Menus: dark sheet with rounded corners -->
+    <!-- Menus: dark sheet with rounded corners. FontFamily is set here because a popup inherits it from the control it
+         opens from: the language menu, opened from a title-bar button (icon font), showed only boxes. -->
     <Style TargetType="ContextMenu">
         <Setter Property="OverridesDefaultStyle" Value="True"/>
         <Setter Property="HasDropShadow" Value="True"/>
+        <Setter Property="FontFamily" Value="{StaticResource Body}"/>
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="Template">
@@ -501,7 +503,9 @@
         </Setter>
     </Style>
 
+    <!-- FontFamily for the same reason as the menus: the title-bar buttons' tooltips would inherit the icon font. -->
     <Style TargetType="ToolTip">
+        <Setter Property="FontFamily" Value="{StaticResource Body}"/>
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="Template">
             <Setter.Value>

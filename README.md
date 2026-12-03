@@ -4,7 +4,7 @@
 screensavers, its GIF, its brightness and orientation. It is one small app that replaces the official one.
 
 > [!WARNING]
-> **Beta (0.6.0). Still being tested.** The official software had problems from the very first step: GIFs never
+> **Beta (0.9.5). Still being tested.** The official software had problems from the very first step: GIFs never
 > reached the device, uploads froze the screen, screensaver slots got corrupted. All of it was rebuilt from scratch by
 > watching USB traffic, and every feature below was checked on a real D3. But it has run on one PC with one D3 for a
 > short time. Use it, and [report](../../issues/new/choose) what works and what does not.
@@ -83,33 +83,67 @@ and, where it is about USB, confirmed in captures:
 
 - **Keys.** 12 keys per page, as many pages as you like. Drag an action onto a key, give it a label or your own
   picture. Actions run on a real tap only: a swipe that starts on a key never runs it.
-  - *CyberAxon D3*: next/previous page, go to page, show the screensaver, show the GIF.
+  - **Arrange**: drag a key onto another to swap them; right-click a key (or Ctrl+C, Ctrl+X, Ctrl+V, Del) to copy, cut,
+    paste or clear it. Right-click a page number to duplicate the page or move it left or right.
+  - **Long press**: holding a key for half a second can run a second action of its own (set under the key's settings).
+  - *CyberAxon D3*: next/previous page, go to page, back to the previous page (with *go to page*, this makes folders),
+    brightness up/down (keeps changing while held), show the screensaver, show the GIF.
+  - *Live keys*, redrawn by themselves: clock (time, with seconds, or date), world time (16 cities, daylight saving
+    included), countdown to a date (days, then hours), stopwatch and timer (tap to start or stop, hold to reset; the
+    timer rings), page number. OBS's record and stream keys turn red with the running time while
+    OBS records or streams. Only keys whose picture changed are sent to the D3.
   - *Audio and media*: play/pause, next, previous, stop, volume up/down, mute, microphone on/off, play a sound,
-    choose the audio output or input device, or switch to the next output.
+    stop the sounds the keys play, choose the audio output or input device, or switch to the next output, and one
+    program's own volume up/down or mute (as in Windows' Volume Mixer, while it plays).
   - *Windows and tools* (the official app's "toolbox"): open a program, file or folder, close a program (or the window in
     front), open a website, keyboard shortcut, alternate two shortcuts, mouse click or wheel, type text, type a password
     (stored encrypted by Windows for your account only), show desktop, lock, screenshot, Task Manager, File Explorer,
     Calculator, Windows Settings.
-  - *OBS Studio*: start/stop recording, pause recording, start/stop streaming, virtual camera, save replay, switch scene,
-    mute/unmute a source. Through OBS's own WebSocket server (OBS 28 or later), no OBS plugin needed.
-  - *Discord*: mute and deafen, through Discord's own keybinds (Discord lets only approved apps control it directly).
-  - *Workflow*: multi-action (several actions in sequence, with waits) and toggle (alternates two actions).
-  - The groups fold and unfold; the app remembers which ones you closed.
+  - *OBS Studio*: start/stop recording, pause recording, start/stop streaming, virtual camera, save replay, replay
+    buffer on/off, chapter marker, switch scene, show/hide a source, filter on/off, media control, studio mode,
+    transition, OBS screenshot, switch scene collection or profile, mute/unmute a source. Through OBS's own WebSocket
+    server (OBS 28 or later), no OBS plugin needed.
+  - *Discord*: mute, deafen and push-to-talk (you talk while your finger rests on the key), through Discord's own
+    keybinds (Discord lets only approved apps control it directly).
+  - *Workflow*: multi-action (several actions in sequence, with waits), toggle (alternates two actions) and carousel
+    (one action per press, round and round, as many as you like).
+  - The groups fold and unfold; the app remembers which ones you closed. With the keyboard: Tab to a group or an
+    action, Enter or Space to fold, Enter to put an action on the selected key.
   - Every plugin of the official app (28 built in, plus the Mirabox store ones), action by action, with what CyberAxon
     Desk does instead: [docs/official-plugins.md](docs/official-plugins.md).
+- **A page per program.** Link a page to a program (the link button next to the page numbers): it comes up while that
+  program is in front, and the page you had comes back when it is not.
+- **The D3's screen turns off while the PC is locked or asleep**, and comes back on at unlock on the screen you left,
+  with no flash of the other screens (the `HAN`/`DIS` commands, verified on the D3; can be turned off in Settings).
 - **Screensavers.** The three pictures stored in the D3 (swipe between them on the device). Pick a slot, then a picture
   from the gallery or any file: it is cropped to 320 × 240 and turned for the panel.
 - **GIF.** Any GIF, optimised or of any size, becomes the Motion-JPEG video the D3 plays, with its frame timing kept.
 - **Galleries.** Every screensaver and GIF you use is kept (one copy each) so you can switch back with a click.
   Right-click a thumbnail to remove it.
 - **Screen brightness**, 5–100 %, applied live and restored whenever the D3 connects.
-- **Start screen.** Screensaver, keys or GIF, every time the D3 connects or its screen comes back on.
+- **Start screen.** Screensaver, keys or GIF when the app starts (usually with the PC). After a lock, sleep or the D3
+  powering back on, it returns to the last screen you were on.
 - **Orientation.** Screen on the left (the usual way) or on the right (the D3 turned round).
 - **A live drawing of the D3** shows what its screen shows. The open tab follows the device: swipe on the D3 and the
   app follows; pick a tab and the D3 follows.
 - **Notification area.** Closing the window keeps the keys working; *Start with Windows* starts it hidden there.
   Nothing is sent to the D3 on exit, so the screen stays on.
-- **Italian and English**, following Windows (globe button to change).
+- **Settings** (gear in the title bar, or the notification-area menu):
+  - language: system, Italian or English;
+  - *Start with Windows*, and whether closing the window keeps the app running or exits it;
+  - a **shortcut to open the app** from any program (for example Ctrl+Alt+D), off until you set one;
+  - **updates**: at most once a day, and only if left on, the app asks GitHub whether a newer release is out (no
+    personal data is sent; *Check now* asks straight away). A dot on the gear and a notification announce it.
+    **Download and install** runs only when you click it: it downloads the installer from this repository's release,
+    checks its size and the SHA-256 GitHub publishes for it (a mismatch is deleted, nothing runs), then installs it
+    without questions, keeping settings and keys, and reopens the app. A release without a checkable installer just
+    opens its page;
+  - data and log folders, and **export/import of the keys** (a `.zip` with every page and custom icon; importing first
+    saves the current keys in `CyberAxonData\backups`);
+  - **reset settings** to how they were at first start (keys, pictures and *Start with Windows* stay);
+  - version, licence, and links to GitHub, bug reports and release notes.
+- **What's new**: the first time the window opens after an update, a short list of what changed.
+- **Italian and English**, following Windows unless chosen in Settings.
 - **Look**: dark, green neon, from RayCue's own CyberAxon artwork.
 
 What it cannot do, because the D3 does not offer it:
@@ -125,7 +159,7 @@ USB sticks in use).
 
 | Device | USB identity | Status |
 | :--- | :--- | :--- |
-| **RayCue CyberAxon D3** (13-in-1 stream control dock) | `0600:3002`, product `HOTSPOTEKUSB HID DEMO`, model `20GBA9901`, vendor HID interface `MI_00`, 1024-byte output and 512-byte input reports | **Tested on real hardware**: keys, taps, swipes, screensaver and GIF uploads, orientation, brightness, start screen |
+| **RayCue CyberAxon D3** (13-in-1 stream control dock) | `0600:3002`, product `HOTSPOTEKUSB HID DEMO`, model `20GBA9901`, vendor HID interface `MI_00`, 1024-byte output and 512-byte input reports | **Tested on real hardware**: keys, taps, long presses, swipes, screensaver and GIF uploads, orientation, brightness, start screen, screen off and on |
 | **RayCue CyberAxon D5** | unknown | **Not enabled.** Off by default; owners can opt in (below) |
 
 The app opens only the D3's vendor interface (exact VID, PID and report sizes). Its keyboard interface and every other
@@ -182,7 +216,9 @@ repeat the work by hand or with an AI assistant:
 - When it finds the RayCue app starting with Windows, it offers to stop that (recommended: two apps fight over the D3).
 - Windows SmartScreen may warn because the installer is not code-signed: *More info → Run anyway*.
 
-**Update.** Run the new installer. It closes the running app and keeps your settings, keys and galleries.
+**Update.** From 0.9.5: *Settings → Updates → Download and install*, which checks the installer before running it.
+Or run the new installer by hand. Either way it closes the running app and keeps your settings, keys and galleries.
+What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 **Uninstall.** Use *Settings → Apps*. This also deletes `CyberAxonData` (your settings, keys and galleries).
 
@@ -198,13 +234,20 @@ needed.
    CyberAxon Desk shows a warning while it runs, with a button that ends it without turning the screen off.
 2. Connect the D3 with a **data** USB-C cable. The status turns green and the D3 shows your start screen.
 3. **Keys tab.** Drag an action from the right onto a key, or select a key and double-click an action. Edit its label,
-   picture and settings below the grid. Add pages with *New page*.
+   picture and settings below the grid. Add pages with *New page*; right-click a key or a page number for copy, paste,
+   duplicate and move.
 4. **Screensavers tab.** Click one of the three slots, then a gallery picture or *Add* (or drop a file on the slot).
    The upload takes about 12 seconds on purpose; see [timing](#what-we-found-inside-the-d3).
 5. **GIF tab.** Pick a GIF from the gallery or add one. The D3 restarts and plays it.
-6. Left panel: orientation, brightness, start screen, *Start with Windows*.
+6. Left panel: orientation, brightness, start screen. Everything about the app itself (language, start with Windows,
+   updates, backups) is under the gear in the title bar.
 
 Settings are in `CyberAxonData\settings.json`, key pages in `CyberAxonData\profile.json`, galleries in `CyberAxonData\gallery`.
+
+**Log.** The app keeps a small log in `CyberAxonData\logs\cyberaxon.log`: start and exit, the D3 connecting and
+disconnecting, uploads, failed actions and unexpected errors. It never records passwords, typed text or picture names,
+and your Windows user folder appears as `%USERPROFILE%`. Open its folder from the notification-area icon → *Open the log
+folder*, and attach the file to bug reports.
 
 ## Troubleshooting
 
@@ -216,7 +259,9 @@ Settings are in `CyberAxonData\settings.json`, key pages in `CyberAxonData\profi
 | Everything is upside down | Left panel → orientation. The setting is stored in the D3 itself. |
 | The screen went off after closing an app | That was the official app (it switches the screen off when it closes). Press the button twice. |
 | Two apps at once | Only one program can drive the D3. Remove the RayCue app from *Task Manager → Startup apps*. |
+| Something went wrong | Notification-area icon → *Open the log folder*: `cyberaxon.log` says what happened. Attach it to a [bug report](../../issues/new/choose). |
 | Does not start with Windows | Recent Windows 11 builds skip registry startup entries of unsigned programs, so from 0.6.0 the app starts from a shortcut in the Startup folder. Check that *CyberAxon Desk* is enabled in *Task Manager → Startup apps*. |
+| The D3 stays dark after unlocking the PC | Press the dock's button twice, then twice again, and attach the log to a [bug report](../../issues/new/choose). To keep the screen on while locked, turn off *Settings → D3 screen off while the PC is locked*. |
 
 ## What we found inside the D3
 
@@ -236,11 +281,12 @@ checked command by command on the device. Full byte layouts and evidence: [docs/
 | Command | Does |
 | :--- | :--- |
 | `CONNECT` | keep-alive, every 10 s |
-| `DIS`, `QUC` | the official app's opening handshake (copied as is) |
+| `DIS`, `QUC` | the official app's opening handshake (copied as is); `DIS` also wakes the screen after `HAN` |
+| `HAN` | screen off; the controller stays on USB and keeps taking commands |
 | `MOD '1'/'2'/'3'` | show the screensaver / keys / GIF |
 | `SET 01/00` | orientation, stored in the device; the device flips the whole scene itself |
-| `LIG 0–100` | backlight |
-| `CLE <key or FF>` | clear one key or all |
+| `LIG 0–100` | backlight; 0 is the dimmest level, not off |
+| `CLE <key or FF>` | clear one key or all; only `FF` clears the key screen's background |
 | `BAT <len> <key>` | key icon (JPEG 64 × 64 follows) |
 | `LOG <len> <slot>` | screensaver for slot 1–3 (JPEG follows) |
 | `STP` | apply |
@@ -254,6 +300,16 @@ checked command by command on the device. Full byte layouts and evidence: [docs/
 - Every picture is a baseline JPEG **turned 90° anticlockwise**: icons 64 × 64, screensavers and GIF frames 240 × 320
   on the wire.
 - After `MOD '2'` the key screen stays blank until the icons are sent again.
+- The screensaver and the keys seem to share one drawing surface; the GIF does not. Showing the screensaver erases the
+  key icons, and keys reached from it show the frozen screensaver behind them unless `CLE FF` clears it first. So the
+  app sends `CLE FF` and the icons whenever the D3 reports a swipe to the keys.
+
+**Screen off and on** (used while the PC is locked or asleep).
+- `HAN` turns the screen off and empties the key screen. `MOD '3'` turns it back on by itself, even after `HAN`.
+- On the GIF: the icons are sent while the screen is off (no `MOD`), then `DIS`. The screen comes back straight on the
+  GIF, with the keys ready behind it.
+- On the screensaver: `MOD '2'`, `STP`, `MOD '1'` while the screen is off, then `DIS`. The screensaver comes back clean
+  and the keys are redrawn when you swipe to them. Icons sent while off would be drawn over the screensaver picture.
 
 **Timing matters**, and this is where the official app fails.
 - **Screensaver**: wait ~3 s after the `LOG` header before the data, and ~8 s after the data before `STP`. The device
@@ -271,7 +327,7 @@ start with Windows without asking. The official app knows no D5. CyberAxon Desk 
 are kept, switched off, for reference. Details: [docs/protocol.md](docs/protocol.md#firmware-and-the-official-software-static-analysis-2026-11-30).
 
 **In the official app but not used here**: `GUI` (Windows/Mac mode of Mirabox's K1 Pro keyboard), `fix`, `KEYNUM`,
-`sleep` (screen off; most likely what it sends on exit), `LBLIG` (LED bar of other models). There is no command to
+`sleep` (the "screen off" key action, most likely `HAN` on the wire), `LBLIG` (LED bar of other models). There is no command to
 choose the visible screensaver.
 
 ## How it was reverse-engineered
@@ -307,19 +363,30 @@ USB captures contain every device on your PC: keep them local, never attach them
 Requirements: .NET 9 SDK; Inno Setup 6 for the installer.
 
 ```powershell
+dotnet build CyberAxonDesk.sln -c Debug   # must stay at 0 warnings, 0 errors
+dotnet test CyberAxonDesk.sln             # tests that need no D3 (tests/CyberAxonDesk.Tests)
 cd CyberAxonDesk
-dotnet build -c Debug          # must stay at 0 warnings, 0 errors
 dotnet publish -c Release      # bin\Release\net9.0-windows\win-x64\publish\CyberAxonDesk.exe
 cd ..\installer
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" CyberAxonDesk.iss   # dist\CyberAxonDesk-Setup-<version>-beta.exe
 ```
 
+**Tests** (xUnit, in the test project only; the app has no dependencies) check what can be checked without the device:
+the protocol's byte layouts, the tap, long-press and swipe rules, the GIF video container, the OBS password answer,
+stored passwords, live keys, update checks, key backups, page copies and the action list (every icon exists in the
+font, every action is handled).
+
+**GitHub Actions.** Every push and pull request is built with warnings as errors and tested
+(`.github/workflows/build.yml`). A `beta-vX.Y.Z` tag builds the installer from that commit and attaches it to the
+release with its SHA-256 (`.github/workflows/release.yml`); it refuses a tag that does not match the app's and the
+installer's version.
+
 The published exe is self-contained, single-file, **uncompressed and precompiled (ReadyToRun)**. That makes it larger
-but it opens in about half a second, with no splash screen.
+but its window is ready in under a second, with no splash screen.
 
 Checking the interface without a device:
-`CyberAxonDesk.exe --screenshot=shot.png --tab=keys|saver|gif [--select=n] [--lang=it|en]` renders the window to a PNG
-and quits.
+`CyberAxonDesk.exe --screenshot=shot.png --tab=keys|saver|gif|settings|whatsnew [--select=n] [--lang=it|en]` renders
+the window (or that dialog) to a PNG and quits. It never opens the D3, so it also runs while the installed app is open.
 
 **Code map**
 
@@ -329,10 +396,13 @@ and quits.
 | HID open/read/write (Win32 P/Invoke, no packages) | `CyberAxonDesk/Device/D3Transport.cs` |
 | Connection, keep-alive, set-up, uploads, tap detection | `CyberAxonDesk/Device/D3Device.cs` |
 | Pictures, GIF decoding, MJPEG `.mov` writer | `CyberAxonDesk/Media/` |
-| Keys, actions, icon rendering | `CyberAxonDesk/Keys/` |
-| Window and theme | `CyberAxonDesk/MainWindow.xaml(.cs)`, `Theme.xaml` |
-| Strings (Italian, English) | `CyberAxonDesk/L.cs` |
-| Settings | `CyberAxonDesk/AppSettings.cs` |
+| Tap, long-press and swipe rules | `CyberAxonDesk/Device/TouchTracker.cs` |
+| Keys, actions, live keys, icon rendering | `CyberAxonDesk/Keys/` |
+| Main window (split by area) and theme | `CyberAxonDesk/MainWindow.xaml(.cs)`, `MainWindow.Library.cs`, `MainWindow.Editor.cs`, `MainWindow.Media.cs`, `MainWindow.Live.cs`, `Theme.xaml` |
+| Settings and What's new windows | `CyberAxonDesk/SettingsWindow.xaml(.cs)`, `WhatsNewWindow.xaml(.cs)` |
+| Strings and release notes (Italian, English) | `CyberAxonDesk/L.cs` |
+| Settings, updates, log, open-app shortcut | `CyberAxonDesk/AppSettings.cs`, `UpdateCheck.cs`, `Log.cs`, `GlobalHotkey.cs` |
+| Tests | `tests/CyberAxonDesk.Tests/` |
 | Installer | `installer/CyberAxonDesk.iss` |
 
 No NuGet packages: WPF, a WinForms tray icon and Win32 calls only.

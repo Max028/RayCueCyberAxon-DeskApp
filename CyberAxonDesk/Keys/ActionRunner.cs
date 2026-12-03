@@ -14,15 +14,29 @@ public sealed class ActionRunner(ActionRunner.IHost host)
         void Report(string message);
         /// <summary>Where OBS's WebSocket server listens, with its password in clear (decrypted on demand).</summary>
         (string Address, int Port, string Password) ObsConnection { get; }
+        /// <summary>Back to the page shown before the last page change (folders: "Go to page" in, "Back" out).</summary>
+        void GoBack();
+        /// <summary>A live key's state changed (stopwatch started, timer reset): redraw now, not at the next tick.</summary>
+        void LiveChanged();
+        /// <summary>Changes the D3's brightness by <paramref name="delta"/> percentage points (saved, and shown in the window).</summary>
+        void AdjustBrightness(int delta);
     }
+
+    /// <summary>Clock, stopwatch, timer, page number and OBS state keys.</summary>
+    public LiveKeys Live { get; } = new();
 
     /// <summary>Toggle keys remember which state runs next, per key, until the app restarts.</summary>
     readonly Dictionary<KeyConfig, int> _toggles = new(ReferenceEqualityComparer.Instance);
     readonly MediaPlayer _player = new();
 
-    public async Task Run(KeyConfig key)
+    /// <summary>Runs the key's action, or on a long press its long-press action when it has one.</summary>
+    public async Task Run(KeyConfig key, bool longPress = false)
     {
+        if (longPress && key.Hold != null) key = key.Hold;
+        else if (longPress && Live.OnLongPress(key)) { host.LiveChanged(); return; } // a held timer or stopwatch resets
+        // Failures are logged with the action's id only: never its settings (they can hold text, a password or a path).
         try { await RunOne(key); }
+        catch (Exception e) when (Log.Error($"Action {key.Kind} failed", e)) { throw; } // logs, never catches
         catch (OperationCanceledException) { host.Report(L.F(L.ErrAction, ActionCatalog.DefaultTitle(key), L.ObsUnreachable)); }
         catch (System.Security.Cryptography.CryptographicException) { host.Report(L.F(L.ErrAction, ActionCatalog.DefaultTitle(key), L.PasswordUnreadable)); }
         catch (Exception e) when (e is IOException or InvalidOperationException or System.ComponentModel.Win32Exception or UnauthorizedAccessException
@@ -38,9 +52,19 @@ public sealed class ActionRunner(ActionRunner.IHost host)
         {
             case "page.next": host.GoToPage(1, true); break;
             case "page.prev": host.GoToPage(-1, true); break;
+            case "page.back": host.GoBack(); break;
+            case "live.page": host.GoToPage(1, true); break;
+            case "live.clock": case "live.worldclock": case "live.countdown": break; // they show something; a tap does nothing
+            case "live.stopwatch":
+            case "live.timer":
+                Live.Tap(k, DateTime.Now);
+                host.LiveChanged();
+                break;
             case "page.go": if (int.TryParse(k.Arg("page"), out int p)) host.GoToPage(p - 1, false); break;
             case "screen.saver": host.ShowScreen(Device.ScreenMode.Screensaver); break;
             case "screen.gif": host.ShowScreen(Device.ScreenMode.Gif); break;
+            case "device.brightnessup": host.AdjustBrightness(+10); break;
+            case "device.brightnessdown": host.AdjustBrightness(-10); break;
 
             case "media.playpause": NativeInput.Chord(NativeInput.VK_MEDIA_PLAY_PAUSE); break;
             case "media.next": NativeInput.Chord(NativeInput.VK_MEDIA_NEXT); break;
@@ -57,6 +81,22 @@ public sealed class ActionRunner(ActionRunner.IHost host)
                 _player.Open(new Uri(Path.GetFullPath(k.Arg("file"))));
                 _player.Play();
                 break;
+            case "audio.stopsounds": _player.Stop(); break;
+            case "audio.appup":
+            case "audio.appdown":
+            {
+                var name = ProgramName(k.Arg("path"));
+                var level = AppVolume.Change(name, k.Kind == "audio.appup" ? 0.05f : -0.05f) ?? throw new InvalidOperationException(L.F(L.ErrAppSilent, name));
+                host.Report(L.F(L.AppVolumeLevel, name, (int)Math.Round(level * 100)));
+                break;
+            }
+            case "audio.appmute":
+            {
+                var name = ProgramName(k.Arg("path"));
+                var appMuted = AppVolume.ToggleMute(name) ?? throw new InvalidOperationException(L.F(L.ErrAppSilent, name));
+                host.Report(L.F(appMuted ? L.AppMuted : L.AppUnmuted, name));
+                break;
+            }
             case "audio.output":
             case "audio.input":
                 if (k.Arg("device").Length == 0) throw new InvalidOperationException(L.ErrNoDeviceChosen);
@@ -105,17 +145,61 @@ public sealed class ActionRunner(ActionRunner.IHost host)
             case "obs.replay": await Obs("SaveReplayBuffer"); break;
             case "obs.scene": await Obs("SetCurrentProgramScene", new() { ["sceneName"] = Required(k.Arg("scene"), L.ErrNoScene) }); break;
             case "obs.mute": await Obs("ToggleInputMute", new() { ["inputName"] = Required(k.Arg("input"), L.ErrNoInput) }); break;
+            case "obs.replaytoggle": await Obs("ToggleReplayBuffer"); break;
+            case "obs.chapter": await Obs("CreateRecordChapter"); break; // OBS 30.2+, while recording in Hybrid MP4
+            case "obs.screenshot": await Obs("TriggerHotkeyByName", new() { ["hotkeyName"] = "OBSBasic.Screenshot" }); break;
+            case "obs.transition": await Obs("TriggerStudioModeTransition"); break;
+            case "obs.studiomode":
+            {
+                bool on = (bool?)(await Obs("GetStudioModeEnabled"))?["studioModeEnabled"] ?? false;
+                await Obs("SetStudioModeEnabled", new() { ["studioModeEnabled"] = !on });
+                break;
+            }
+            case "obs.source":
+            {
+                var scene = Required(k.Arg("scene"), L.ErrNoScene);
+                var source = Required(k.Arg("source"), L.ErrNoInput);
+                int id = (int?)(await Obs("GetSceneItemId", new() { ["sceneName"] = scene, ["sourceName"] = source }))?["sceneItemId"] ?? throw new InvalidOperationException(L.ErrNoInput);
+                bool shown = (bool?)(await Obs("GetSceneItemEnabled", new() { ["sceneName"] = scene, ["sceneItemId"] = id }))?["sceneItemEnabled"] ?? false;
+                await Obs("SetSceneItemEnabled", new() { ["sceneName"] = scene, ["sceneItemId"] = id, ["sceneItemEnabled"] = !shown });
+                break;
+            }
+            case "obs.filter":
+            {
+                var source = Required(k.Arg("source"), L.ErrNoInput);
+                var filter = Required(k.Arg("filter"), L.ErrNoFilter);
+                bool on = (bool?)(await Obs("GetSourceFilter", new() { ["sourceName"] = source, ["filterName"] = filter }))?["filterEnabled"] ?? false;
+                await Obs("SetSourceFilterEnabled", new() { ["sourceName"] = source, ["filterName"] = filter, ["filterEnabled"] = !on });
+                break;
+            }
+            case "obs.media":
+            {
+                var input = Required(k.Arg("input"), L.ErrNoInput);
+                var action = k.Arg("action") switch
+                {
+                    "restart" => "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART",
+                    "stop" => "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_STOP",
+                    _ => (string?)(await Obs("GetMediaInputStatus", new() { ["inputName"] = input }))?["mediaState"] == "OBS_MEDIA_STATE_PLAYING"
+                        ? "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PAUSE" : "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_PLAY",
+                };
+                await Obs("TriggerMediaInputAction", new() { ["inputName"] = input, ["mediaAction"] = action });
+                break;
+            }
+            case "obs.collection": await Obs("SetCurrentSceneCollection", new() { ["sceneCollectionName"] = Required(k.Arg("name"), L.ErrNoName) }); break;
+            case "obs.profile": await Obs("SetCurrentProfile", new() { ["profileName"] = Required(k.Arg("name"), L.ErrNoName) }); break;
 
             // Discord lets only approved apps control it directly; its own global keybinds do the same job.
             case "discord.mute":
             case "discord.deafen":
                 NativeInput.Shortcut(Required(k.Arg("keys"), L.ErrNoShortcut));
                 break;
+            case "discord.ptt": break; // acts while the finger rests on the key (Hold), not on the tap
 
             case "flow.multi":
                 foreach (var step in k.Steps ?? []) await RunOne(step);
                 break;
             case "flow.toggle":
+            case "flow.carousel":
                 if (k.Steps is { Count: > 0 } states)
                 {
                     int i = _toggles.GetValueOrDefault(k) % states.Count;
@@ -129,10 +213,31 @@ public sealed class ActionRunner(ActionRunner.IHost host)
         }
     }
 
-    Task Obs(string request, System.Text.Json.Nodes.JsonObject? data = null)
+    Task<System.Text.Json.Nodes.JsonNode?> Obs(string request, System.Text.Json.Nodes.JsonObject? data = null)
     {
         var (address, port, password) = host.ObsConnection;
         return ObsClient.Request(address, port, password, request, data);
+    }
+
+    /// <summary>
+    /// Push-to-talk: the key's shortcut goes down when the finger touches the key and up when it lifts or moves.
+    /// Returns what to call on release, or null when the key does not act while held.
+    /// </summary>
+    public static Action? PressWhileHeld(KeyConfig key)
+    {
+        if (ActionCatalog.Find(key.Kind)?.WhileHeld != true) return null;
+        var keys = key.Arg("keys");
+        if (NativeInput.ShortcutKeys(keys).Count == 0) return null;
+        NativeInput.Hold(keys, down: true);
+        return () => NativeInput.Hold(keys, down: false);
+    }
+
+    /// <summary>The process name of a program chosen as a file or shortcut, or typed ("Spotify").</summary>
+    static string ProgramName(string path)
+    {
+        path = Required(path, L.ErrNoProgram);
+        if (path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) path = ShellLink.Target(path) ?? path;
+        return AppVolume.ProcessName(path);
     }
 
     static string Required(string value, string error) => value.Trim().Length > 0 ? value.Trim() : throw new InvalidOperationException(error);
