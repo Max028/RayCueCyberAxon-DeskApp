@@ -78,16 +78,14 @@ Published. It contains everything from 0.6.1 to 0.9.4 below, plus:
 ## 0.6.1 (internal)
 
 - The action groups' icons are drawn again: some code points were missing from the icon font.
-- *Start with Windows*: an app that still had the registry entry used before 0.6.0 moves it to the Startup-folder
-  shortcut by itself when it starts, keeping it on or off as it was (Windows 11 skips the registry entry of unsigned
-  programs).
 
 ## 0.6.0 (beta, 2026-11-30)
 
 Published. OBS Studio actions through OBS's own WebSocket server, Discord mute and deafen through its keybinds, sound
 devices (choose or cycle the audio output and input), the official app's toolbox (close a program, mouse click or
 wheel, type text, type a stored password, alternate two shortcuts…), action groups that fold, and *Start with
-Windows* through a Startup-folder shortcut.
+Windows* through a Startup-folder shortcut (Windows 11 skips the registry entry of unsigned programs; the old entry is
+moved over on update).
 
 ## 0.5.0 (beta, 2026-11-29)
 
