@@ -18,6 +18,8 @@ public sealed class ActionRunner(ActionRunner.IHost host)
         void GoBack();
         /// <summary>A live key's state changed (stopwatch started, timer reset): redraw now, not at the next tick.</summary>
         void LiveChanged();
+        /// <summary>Shows profile <paramref name="id"/> (its first page); null = the next profile in the list.</summary>
+        void SwitchProfile(string? id);
         /// <summary>Changes the D3's brightness by <paramref name="delta"/> percentage points (saved, and shown in the window).</summary>
         void AdjustBrightness(int delta);
     }
@@ -53,8 +55,18 @@ public sealed class ActionRunner(ActionRunner.IHost host)
             case "page.next": host.GoToPage(1, true); break;
             case "page.prev": host.GoToPage(-1, true); break;
             case "page.back": host.GoBack(); break;
+            case "profile.switch":
+                if (!k.Args.TryGetValue("profile", out var profile)) throw new InvalidOperationException(L.ErrNoProfile);
+                host.SwitchProfile(profile);
+                break;
+            case "profile.next": host.SwitchProfile(null); break;
             case "live.page": host.GoToPage(1, true); break;
-            case "live.clock": case "live.worldclock": case "live.countdown": break; // they show something; a tap does nothing
+            case "live.clock": case "live.worldclock": case "live.countdown": case "live.system": case "live.weather": break; // they show something; a tap does nothing
+            case "live.nowplaying": NativeInput.Chord(NativeInput.VK_MEDIA_PLAY_PAUSE); break; // a tap plays or pauses it
+            case "live.note":
+                Live.Tap(k, DateTime.Now); // stops a ringing reminder
+                host.LiveChanged();
+                break;
             case "live.stopwatch":
             case "live.timer":
                 Live.Tap(k, DateTime.Now);
@@ -76,6 +88,8 @@ public sealed class ActionRunner(ActionRunner.IHost host)
             case "audio.mic":
                 var muted = NativeInput.ToggleMicrophone();
                 host.Report(muted switch { true => L.MicMuted, false => L.MicOn, null => L.NoMicrophone });
+                Live.MicMuted = muted;
+                host.LiveChanged();
                 break;
             case "audio.play":
                 _player.Open(new Uri(Path.GetFullPath(k.Arg("file"))));
@@ -149,6 +163,7 @@ public sealed class ActionRunner(ActionRunner.IHost host)
             case "obs.chapter": await Obs("CreateRecordChapter"); break; // OBS 30.2+, while recording in Hybrid MP4
             case "obs.screenshot": await Obs("TriggerHotkeyByName", new() { ["hotkeyName"] = "OBSBasic.Screenshot" }); break;
             case "obs.transition": await Obs("TriggerStudioModeTransition"); break;
+            case "obs.settransition": await Obs("SetCurrentSceneTransition", new() { ["transitionName"] = Required(k.Arg("name"), L.ErrNoName) }); break;
             case "obs.studiomode":
             {
                 bool on = (bool?)(await Obs("GetStudioModeEnabled"))?["studioModeEnabled"] ?? false;
@@ -191,9 +206,14 @@ public sealed class ActionRunner(ActionRunner.IHost host)
             // Discord lets only approved apps control it directly; its own global keybinds do the same job.
             case "discord.mute":
             case "discord.deafen":
+            case "discord.voiceactivity":
+            case "discord.streamer":
+            case "discord.overlay":
+            case "discord.overlaylock":
                 NativeInput.Shortcut(Required(k.Arg("keys"), L.ErrNoShortcut));
                 break;
-            case "discord.ptt": break; // acts while the finger rests on the key (Hold), not on the tap
+            case "discord.ptt": case "discord.ptm": break; // act while the finger rests on the key (Hold), not on the tap
+            case "discord.channel": Shell(DiscordLink(k.Arg("link"))); break;
 
             case "flow.multi":
                 foreach (var step in k.Steps ?? []) await RunOne(step);
@@ -230,6 +250,18 @@ public sealed class ActionRunner(ActionRunner.IHost host)
         if (NativeInput.ShortcutKeys(keys).Count == 0) return null;
         NativeInput.Hold(keys, down: true);
         return () => NativeInput.Hold(keys, down: false);
+    }
+
+    /// <summary>
+    /// A channel or conversation link copied in Discord ("Copy Link": https://discord.com/channels/SERVER/CHANNEL, or
+    /// …/channels/@me/ID) as the app link that opens it in the Discord app. Only the numbers are kept: nothing else of
+    /// the text reaches the shell.
+    /// </summary>
+    public static string DiscordLink(string link)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(link.Trim(), @"channels/(@me|\d{1,20})/(\d{1,20})(?:/(\d{1,20}))?");
+        if (!m.Success) throw new FormatException(L.ErrDiscordLink);
+        return "discord://-/channels/" + m.Groups[1].Value + "/" + m.Groups[2].Value + (m.Groups[3].Success ? "/" + m.Groups[3].Value : "");
     }
 
     /// <summary>The process name of a program chosen as a file or shortcut, or typed ("Spotify").</summary>

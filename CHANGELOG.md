@@ -1,9 +1,64 @@
 # Changelog
 
-Published versions are on the [releases page](https://github.com/Max028/RayCueCyberAxon-DeskApp/releases). Between
-0.6.0 and 0.9.5 the app went through several internal versions: each was installed and tested on a real D3 but not
-released. They are listed here so the history is complete. Version numbers follow the usual rule: new features raise
-the middle number, fixes the last one.
+Published versions are on the [releases page](https://github.com/Max028/RayCueCyberAxon-DeskApp/releases). Between the
+published versions the app went through several internal versions (0.6.1–0.9.4, then 0.9.6–0.9.8): each was installed
+and tested on a real D3 but not released. They are listed here so the history is complete. Version numbers follow the
+usual rule: new features raise the middle number, fixes the last one. From 1.0.0 the app is stable (tags `vX.Y.Z`);
+the versions before it were betas (tags `beta-vX.Y.Z`).
+
+## 1.0.0 (stable, 2026-12-06)
+
+Published. The first stable version: it contains everything from the internal versions 0.9.6, 0.9.7 and 0.9.8 below,
+reviewed, plus:
+
+- The version number is shown only in *Settings → About* (no longer at the bottom of the window).
+- **OBS and Discord actions are still being tested**: they may not work in every case. The key editor says so under
+  each of them, and problems can be reported from *Settings → Report a problem*.
+- Clean-up: unused strings and code removed; translations checked in all 13 languages.
+- Day names on clock keys and numbers in messages follow the app's language, not Windows' (an English app on an
+  Italian Windows showed "dom 6" and "1,5 s"); Arabic dates stay in the Gregorian calendar.
+- README checked from top to bottom and its screenshots taken again.
+- Installer: Setup closes a running copy by itself (through a new Quit event of the app; older versions are ended)
+  instead of asking you to; an existing installation is updated in its folder without asking which folder to use; the
+  desktop shortcut is offered ticked; *Uninstall CyberAxon Desk* is in the Start menu as well.
+- Releases: stable tags `vX.Y.Z` build `CyberAxonDesk-Setup-X.Y.Z.exe`; the in-app update check finds both these and
+  the old beta tags. The README has a code signing policy and privacy section, for the code-signing request to the
+  SignPath Foundation (releases are not signed yet).
+
+## 0.9.8 (internal)
+
+- **Discord**: push-to-mute (while the finger rests on the key), voice activity on/off, streamer mode, overlay and
+  overlay lock, all through Discord's own keybinds, and a key that opens a channel or chat from its "Copy Link".
+- **Profiles**: several sets of pages, each with its own keys; switch from the menu above the pages or with a key
+  (*Switch to a profile*, *Next profile*). The main profile stays in profile.json, the others in `profiles\`; all of them
+  go into the keys' export.
+- **Night brightness**: a lower level between two times; meanwhile the slider and the brightness keys change it.
+- **Long-press time**: 0.3, 0.4, 0.5, 0.7 or 1 s (Settings → Keys); only these can be chosen.
+- **Themes**: dark, soft light (grey-green, not white), and dark or light glass on Windows 11 (the window's acrylic
+  backdrop blurs what is behind it). Applied at the next start; the D3's screen and keys stay dark in every theme.
+- **What's new** lists everything since the version last opened, so an update from 0.9.5 shows 0.9.6 and 0.9.7 too.
+
+## 0.9.7 (internal)
+
+- **Screen off when the PC is idle**: after 5–60 minutes without mouse or keyboard (Settings, off by default) the
+  D3's screen turns off; the next input on the PC or touch on the D3 lights it again, and that touch runs nothing.
+- **OBS**: the on/off keys (source, filter, source audio, studio mode, virtual camera, replay buffer) turn green while
+  on in OBS, red for a muted source, polled every 3 s over one connection; a new key chooses the transition.
+- **Now playing**: a key with the title and cover of what is playing in Windows (Spotify, browsers, players); a tap
+  pauses or resumes it. Read from Windows' media session directly, without adding the Windows SDK to the app.
+- Tried and not built: keys spanning several slots. The D3's gaps between keys are uneven (16 px between columns,
+  about 8 between rows), and the background behind the keys is the last screensaver shown, which cannot be chosen.
+  Details in docs/protocol.md.
+
+## 0.9.6 (internal)
+
+- **Key look**: each key can have its own colour, icon and text colour, and small, normal or large text.
+- **Icon library**: about 110 ready-made icons (*Change icon → Icon from the library*), besides your own pictures.
+- **New live keys**: CPU use, RAM use or temperature; a note with an optional daily or dated reminder (the key turns
+  red and rings until tapped); the weather in a city (Open-Meteo, only the city's name is sent).
+- **Microphone key**: red while the microphone is muted, also when another program mutes it.
+- **13 languages**, those of the official app: German, Spanish, French, Portuguese, Polish, Russian, Japanese,
+  Korean, Simplified and Traditional Chinese and Arabic (right to left) join Italian and English.
 
 ## 0.9.5 (beta, 2026-12-03)
 

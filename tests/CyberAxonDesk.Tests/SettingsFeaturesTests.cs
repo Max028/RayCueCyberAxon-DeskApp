@@ -69,6 +69,17 @@ public class UpdateCheckTests
         var found = UpdateCheck.Newest("""[{ "tag_name": "beta-v0.10.0", "draft": false }]""", new Version(0, 9, 0));
         Assert.Equal(new Version(0, 10, 0), found?.Version);
     }
+
+    /// <summary>From 1.0.0 releases are stable: tag v1.0.0, installer without "-beta". A 0.9.x install must find them.</summary>
+    [Fact]
+    public void A_stable_release_is_found_with_its_installer()
+    {
+        var stable = $$"""{ "tag_name": "v1.0.0", "draft": false, "prerelease": false, "html_url": "https://example.test/1.0.0", "assets": [ {{Asset("CyberAxonDesk-Setup-1.0.0.exe", Repo + "v1.0.0/CyberAxonDesk-Setup-1.0.0.exe")}} ] }""";
+        var json = "[" + stable + """, { "tag_name": "beta-v0.9.5", "draft": false, "prerelease": true }]""";
+        var u = UpdateCheck.Newest(json, new Version(0, 9, 5))!;
+        Assert.Equal((new Version(1, 0, 0), "v1.0.0", true), (u.Version, u.Tag, u.CanInstall));
+        Assert.Null(UpdateCheck.Newest(json, new Version(1, 0, 0)));
+    }
 }
 
 public sealed class ProfileBackupTests : IDisposable

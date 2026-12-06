@@ -1,6 +1,6 @@
 namespace CyberAxonDesk.Keys;
 
-public enum ParamType { Text, MultilineText, Program, Url, Shortcut, Sound, Page, Milliseconds, Choice, Password, AudioOutput, AudioInput, Minutes }
+public enum ParamType { Text, MultilineText, Program, Url, Shortcut, Sound, Page, Milliseconds, Choice, Password, AudioOutput, AudioInput, Minutes, Profile }
 
 public sealed record ChoiceOption(string Value, string Label);
 
@@ -48,6 +48,8 @@ public static class ActionCatalog
             new("page.prev", Device, L.ActPagePrev, ""),
             new("page.go", Device, L.ActPageGo, "", new ParamDef("page", L.ParamPage, ParamType.Page)),
             new("page.back", Device, L.ActPageBack, ""),
+            new("profile.switch", Device, L.ActProfileSwitch, "\uE77B", new ParamDef("profile", L.ProfileLabel, ParamType.Profile)),
+            new("profile.next", Device, L.ActProfileNext, "\uE716"),
             new("device.brightnessup", Device, L.ActBrightnessUp, "\uE706") { Repeats = true },
             new("device.brightnessdown", Device, L.ActBrightnessDown, "\uE793") { Repeats = true },
             new("screen.saver", Device, L.ActShowScreensaver, ""),
@@ -61,6 +63,13 @@ public static class ActionCatalog
             new("live.page", Live, L.ActPageNumber, ""),
             new("live.worldclock", Live, L.ActWorldClock, "\uE909", new ParamDef("zone", L.ParamZone, ParamType.Choice, "Eastern Standard Time", LiveKeys.WorldZones)),
             new("live.countdown", Live, L.ActCountdown, "\uE787", new ParamDef("date", L.ParamCountdownDate, ParamType.Text, Hint: L.CountdownHint)),
+            new("live.system", Live, L.ActSystem, "\uE9D9",
+                new ParamDef("show", L.ParamSystemShow, ParamType.Choice, "cpu", [new("cpu", L.SystemCpu), new("ram", L.SystemRam), new("temp", L.SystemTemp)], L.SystemHint)),
+            new("live.note", Live, L.ActNote, "\uE70F", new ParamDef("text", L.ParamNoteText, ParamType.MultilineText),
+                new ParamDef("time", L.ParamNoteTime, ParamType.Text, Hint: L.NoteTimeHint)),
+            new("live.weather", Live, L.ActWeather, "\uE753", new ParamDef("city", L.ParamCity, ParamType.Text, Hint: L.WeatherHint),
+                new ParamDef("units", L.ParamUnits, ParamType.Choice, "c", [new("c", "°C"), new("f", "°F")])),
+            new("live.nowplaying", Live, L.ActNowPlaying, "\uE8D6"),
         ]),
         new(Audio, L.CatAudio, "", [
             new("media.playpause", Audio, L.ActPlayPause, ""),
@@ -114,6 +123,7 @@ public static class ActionCatalog
                 new ParamDef("action", L.ParamObsMediaAction, ParamType.Choice, "playpause", [new("playpause", L.MediaPlayPause), new("restart", L.MediaRestart), new("stop", L.MediaStop)])),
             new("obs.studiomode", Obs, L.ActObsStudioMode, ""),
             new("obs.transition", Obs, L.ActObsTransition, ""),
+            new("obs.settransition", Obs, L.ActObsSetTransition, "\uE7C4", new ParamDef("name", L.ParamObsTransition, ParamType.Text, Hint: L.ObsTransitionHint)),
             new("obs.screenshot", Obs, L.ActObsScreenshot, ""),
             new("obs.replaytoggle", Obs, L.ActObsReplayToggle, ""),
             new("obs.chapter", Obs, L.ActObsChapter, ""),
@@ -124,6 +134,12 @@ public static class ActionCatalog
             new("discord.mute", Discord, L.ActDiscordMute, "", new ParamDef("keys", L.ParamDiscordKeybind, ParamType.Shortcut, "Ctrl+Shift+F9", Hint: L.DiscordMuteHint)),
             new("discord.deafen", Discord, L.ActDiscordDeafen, "", new ParamDef("keys", L.ParamDiscordKeybind, ParamType.Shortcut, "Ctrl+Shift+F10", Hint: L.DiscordDeafenHint)),
             new("discord.ptt", Discord, L.ActDiscordPtt, "\uE1D6", new ParamDef("keys", L.ParamDiscordKeybind, ParamType.Shortcut, "Ctrl+Shift+F11", Hint: L.DiscordPttHint)) { WhileHeld = true },
+            new("discord.ptm", Discord, L.ActDiscordPtm, "\uF781", new ParamDef("keys", L.ParamDiscordKeybind, ParamType.Shortcut, "Ctrl+Shift+F12", Hint: L.DiscordPtmHint)) { WhileHeld = true },
+            new("discord.voiceactivity", Discord, L.ActDiscordVoiceActivity, "\uE720", new ParamDef("keys", L.ParamDiscordKeybind, ParamType.Shortcut, "Ctrl+Alt+F9", Hint: L.DiscordVoiceActivityHint)),
+            new("discord.streamer", Discord, L.ActDiscordStreamer, "\uE7B3", new ParamDef("keys", L.ParamDiscordKeybind, ParamType.Shortcut, "Ctrl+Alt+F10", Hint: L.DiscordStreamerHint)),
+            new("discord.overlay", Discord, L.ActDiscordOverlay, "\uE8A1", new ParamDef("keys", L.ParamDiscordKeybind, ParamType.Shortcut, "Ctrl+Alt+F11", Hint: L.DiscordOverlayHint)),
+            new("discord.overlaylock", Discord, L.ActDiscordOverlayLock, "\uE72E", new ParamDef("keys", L.ParamDiscordKeybind, ParamType.Shortcut, "Ctrl+Alt+F12", Hint: L.DiscordOverlayLockHint)),
+            new("discord.channel", Discord, L.ActDiscordChannel, "\uE8BD", new ParamDef("link", L.ParamDiscordLink, ParamType.Url, Hint: L.DiscordChannelHint)),
         ]),
         new(Flow, L.CatFlow, "", [
             new("flow.multi", Flow, L.ActMulti, "") { IsContainer = true },

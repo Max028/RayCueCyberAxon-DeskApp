@@ -1,16 +1,17 @@
-# A tag beta-vX.Y.Z (pushed, or made by creating a release on GitHub) builds the installer from exactly that commit and
-# attaches it to the release, with its SHA-256. If the release does not exist yet, a draft pre-release is created for the
-# notes to be written in. The tag must match <Version>X.Y.Z-beta</Version> and the installer's AppVersion, so a release
-# can never carry an installer of another version (it happened once by hand: a rebuilt 0.6.0 differed from the published one).
+# A tag vX.Y.Z (stable, from 1.0.0) or beta-vX.Y.Z (the betas before it), pushed or made by creating a release on GitHub,
+# builds the installer from exactly that commit and attaches it to the release, with its SHA-256. If the release does not
+# exist yet, a draft is created for the notes to be written in (a pre-release for a beta tag). The tag must match the
+# app's <Version> (X.Y.Z, or X.Y.Z-beta for a beta tag) and the installer's AppVersion, so a release can never carry an
+# installer of another version (it happened once by hand: a rebuilt 0.6.0 differed from the published one).
 name: Release installer
 
 on:
   push:
-    tags: ['beta-v*']
+    tags: ['v*', 'beta-v*']
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag to build, e.g. beta-v0.9.5
+        description: Existing tag to build, e.g. v1.0.0
         required: true
 
 permissions:
@@ -34,13 +35,16 @@ jobs:
       - name: Check that tag, app and installer versions agree
         shell: pwsh
         run: |
-          if ($env:TAG -notmatch '^beta-v(\d+\.\d+\.\d+)$') { throw "Tag '$env:TAG' is not beta-vX.Y.Z" }
-          $v = $Matches[1]
+          if ($env:TAG -notmatch '^(beta-)?v(\d+\.\d+\.\d+)$') { throw "Tag '$env:TAG' is not vX.Y.Z or beta-vX.Y.Z" }
+          $beta = [bool]$Matches[1]
+          $v = $Matches[2]
+          $suffix = if ($beta) { '-beta' } else { '' }
           $app = ([xml](Get-Content CyberAxonDesk/CyberAxonDesk.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
           $iss = (Select-String -Path installer/CyberAxonDesk.iss -Pattern '#define AppVersion "(.+)"').Matches[0].Groups[1].Value
-          if ($app -ne "$v-beta") { throw "CyberAxonDesk.csproj has $app, the tag says $v-beta" }
+          if ($app -ne "$v$suffix") { throw "CyberAxonDesk.csproj has $app, the tag says $v$suffix" }
           if ($iss -ne $v) { throw "CyberAxonDesk.iss has $iss, the tag says $v" }
           "VERSION=$v" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          "SUFFIX=$suffix" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Build and test
         run: |
@@ -61,14 +65,16 @@ jobs:
       - name: Attach to the release
         shell: pwsh
         run: |
-          $file = "dist/CyberAxonDesk-Setup-$env:VERSION-beta.exe"
+          $file = "dist/CyberAxonDesk-Setup-$env:VERSION$env:SUFFIX.exe"
           $hash = (Get-FileHash $file -Algorithm SHA256).Hash
           $size = '{0:N1}' -f ((Get-Item $file).Length / 1MB)
           gh release view $env:TAG *> $null
           if ($LASTEXITCODE -eq 0) {
             gh release upload $env:TAG $file --clobber
           } else {
-            $notes = "Draft: write the notes, then publish.`n`n## Checksum`n`n``CyberAxonDesk-Setup-$env:VERSION-beta.exe`` ($size MB)`nSHA-256: ``$hash``"
-            gh release create $env:TAG $file --draft --prerelease --title "CyberAxon Desk beta $env:VERSION" --notes $notes
+            $name = Split-Path $file -Leaf
+            $notes = "Draft: write the notes, then publish.`n`n## Checksum`n`n``$name`` ($size MB)`nSHA-256: ``$hash``"
+            if ($env:SUFFIX) { gh release create $env:TAG $file --draft --prerelease --title "CyberAxon Desk beta $env:VERSION" --notes $notes }
+            else { gh release create $env:TAG $file --draft --title "CyberAxon Desk $env:VERSION" --notes $notes }
           }
           "Installer: $file ($size MB), SHA-256 $hash" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8

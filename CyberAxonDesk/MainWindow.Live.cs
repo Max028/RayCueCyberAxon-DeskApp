@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Media;
 using System.Runtime.InteropServices;
-using System.Windows;
+using System.Text.Json.Nodes;
 using System.Windows.Media;
 using System.Windows.Threading;
 using CyberAxonDesk.Device;
@@ -28,7 +28,7 @@ public partial class MainWindow
 
     void StartLiveFeatures()
     {
-        _liveTimer.Tick += (_, _) => LiveTick();
+        _liveTimer.Tick += (_, _) => { LiveTick(); CheckIdle(); CheckNight(); };
         _liveTimer.Start();
         _obsTimer.Tick += async (_, _) => await PollObs();
         _obsTimer.Start();
@@ -45,6 +45,8 @@ public partial class MainWindow
 
     void StopLiveFeatures()
     {
+        _stats?.Dispose();
+        _stats = null;
         ReleaseHeld();
         _repeatTimer.Stop();
         _liveTimer.Stop();
@@ -64,6 +66,7 @@ public partial class MainWindow
     /// <summary>Redraws the live keys whose face changed and sends only those to the D3.</summary>
     void LiveTick()
     {
+        ReadLiveSources();
         for (int i = 0; i < D3Protocol.KeyCount; i++)
         {
             var key = CurrentPage.Keys[i];
@@ -72,12 +75,75 @@ public partial class MainWindow
             RenderKey(i);
             SendKeyToDevice(i);
         }
+        foreach (var note in Live.TakeDue())
+        {
+            Log.Info("Reminder due");
+            SystemSounds.Asterisk.Play();
+            ShowToast(L.F(L.ReminderDue, note.Arg("text").Trim()));
+        }
         foreach (var timer in Live.TakeFinished())
         {
             Log.Info("Timer finished");
             SystemSounds.Exclamation.Play();
             ShowToast(L.F(L.TimerDone, LiveKeys.TimerMinutes(timer)));
         }
+    }
+
+    SystemStats? _stats;
+    readonly Dictionary<string, DateTime> _weatherAsked = new(StringComparer.OrdinalIgnoreCase);
+    static readonly TimeSpan WeatherEvery = TimeSpan.FromMinutes(15), WeatherRetry = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// Reads what the live keys of the page shown need, and only that: system use, the microphone's state, the weather.
+    /// Reminders are checked on every page, so they ring wherever they are.
+    /// </summary>
+    void ReadLiveSources()
+    {
+        var keys = CurrentPage.Keys.OfType<KeyConfig>().ToList();
+        if (keys.Any(k => k.Kind == "live.system")) Live.System = (_stats ??= new SystemStats()).Read();
+        if (keys.Any(k => k.Kind == "audio.mic"))
+        {
+            try { Live.MicMuted = NativeInput.MicrophoneMuted(); }
+            catch (COMException) { Live.MicMuted = null; }
+        }
+        foreach (var k in keys.Where(k => k.Kind == "live.weather" && k.Arg("city").Trim().Length > 0)) FetchWeather(k);
+        if (keys.Any(k => k.Kind == "live.nowplaying")) ReadTrack();
+        var now = DateTime.Now;
+        foreach (var note in _profile.Pages.SelectMany(p => p.Keys).OfType<KeyConfig>().Where(k => k.Kind == "live.note")) Live.CheckNote(note, now);
+    }
+
+    bool _readingTrack;
+    DateTime _trackRead;
+
+    /// <summary>The track playing, every 2 s while a now-playing key is shown; the cover is kept while the track stays.</summary>
+    async void ReadTrack()
+    {
+        if (_readingTrack || DateTime.UtcNow - _trackRead < TimeSpan.FromSeconds(2)) return;
+        _readingTrack = true;
+        try
+        {
+            var track = await NowPlaying.Current();
+            if (track != null && Live.Track is { } last && last.Title == track.Title && last.Artist == track.Artist)
+                track = track with { Cover = last.Cover ?? track.Cover }; // same picture object: the face stays equal, nothing re-sent
+            if (track != Live.Track) { Live.Track = track; LiveTick(); }
+        }
+        finally { _readingTrack = false; _trackRead = DateTime.UtcNow; }
+    }
+
+    async void FetchWeather(KeyConfig key)
+    {
+        var id = LiveKeys.WeatherKey(key);
+        bool known = Live.Weather.TryGetValue(id, out var last);
+        if (_weatherAsked.TryGetValue(id, out var asked) && DateTime.UtcNow - asked < (known && last != null ? WeatherEvery : WeatherRetry)) return;
+        _weatherAsked[id] = DateTime.UtcNow;
+        try { Live.Weather[id] = await Weather.Current(key.Arg("city"), key.Arg("units") == "f"); }
+        catch (Exception e) when (e is System.Net.Http.HttpRequestException or TaskCanceledException or InvalidOperationException
+                                       or System.Text.Json.JsonException or FormatException)
+        {
+            Log.Warn($"Weather not available ({e.GetType().Name})"); // not the message: it can hold the city typed on the key
+            if (!known) Live.Weather[id] = null; // keep the last good reading on a passing failure
+        }
+        LiveTick();
     }
 
     async void SendKeyToDevice(int i)
@@ -89,6 +155,8 @@ public partial class MainWindow
     }
 
     /// <summary>While a record or stream key is on the page, asks OBS every 3 s whether it records or streams.</summary>
+    readonly Dictionary<string, int> _sceneItemIds = new(StringComparer.Ordinal);
+
     async Task PollObs()
     {
         if (_obsPolling || !CurrentPage.Keys.Any(k => k != null && LiveKeys.NeedsObs(k))) return;
@@ -96,8 +164,19 @@ public partial class MainWindow
         try
         {
             var (address, port, password) = ObsConnection;
-            var rec = await ObsClient.Request(address, port, password, "GetRecordStatus");
-            var stream = await ObsClient.Request(address, port, password, "GetStreamStatus");
+            var queries = CurrentPage.Keys.OfType<KeyConfig>().Select(k => LiveKeys.ObsStateQuery(k, _sceneItemIds)).OfType<(string Id, string Type, JsonObject? Data, string Field)>()
+                                     .DistinctBy(q => q.Id).ToList();
+            List<(string, JsonObject?)> requests = [("GetRecordStatus", null), ("GetStreamStatus", null), .. queries.Select(q => (q.Type, q.Data))];
+            var answers = await ObsClient.Batch(address, port, password, requests);
+            var (rec, stream) = (answers[0], answers[1]);
+            for (int i = 0; i < queries.Count; i++)
+            {
+                var (id, _, _, field) = queries[i];
+                var value = answers[i + 2]?[field];
+                if (field == "sceneItemId") { if (value != null) _sceneItemIds[id] = (int)value; } // its state comes with the next poll
+                else if (value != null) Live.ObsStates[id] = (bool)value;
+                else { Live.ObsStates.Remove(id); _sceneItemIds.Remove(id); } // renamed or removed in OBS: ask again
+            }
             Live.ObsRecording = (bool?)rec?["outputActive"] == true ? TimeSpan.FromMilliseconds((double?)rec?["outputDuration"] ?? 0) : null;
             Live.ObsRecordPaused = (bool?)rec?["outputPaused"] == true;
             Live.ObsStreaming = (bool?)stream?["outputActive"] == true ? TimeSpan.FromMilliseconds((double?)stream?["outputDuration"] ?? 0) : null;
@@ -106,6 +185,8 @@ public partial class MainWindow
                                        or System.Security.Cryptography.CryptographicException or InvalidOperationException or FormatException)
         {
             Live.ObsRecording = Live.ObsStreaming = null; // OBS closed: the keys show their normal icon
+            Live.ObsStates.Clear();
+            _sceneItemIds.Clear();
         }
         finally { _obsPolling = false; }
         LiveTick();
@@ -128,6 +209,7 @@ public partial class MainWindow
     /// </summary>
     void OnPressStarted(int index)
     {
+        if (_idleDark) return; // the touch that wakes the screen does nothing else (see OnDeviceKey)
         StopRepeating();
         ReleaseHeld();
         if (CurrentPage.Keys[index] is { } held && ActionRunner.PressWhileHeld(held) is { } release)
@@ -257,7 +339,7 @@ public partial class MainWindow
     void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
     {
         if (e.Reason is SessionSwitchReason.SessionLock) _locked = true;
-        else if (e.Reason is SessionSwitchReason.SessionUnlock) _locked = false;
+        else if (e.Reason is SessionSwitchReason.SessionUnlock) { _locked = false; _idleDark = false; }
         else return;
         if (_settings.DarkWhenLocked) Dispatcher.BeginInvoke(() => ScreenForLock(_locked));
     }
@@ -269,6 +351,48 @@ public partial class MainWindow
         // Woken without a lock screen: light it again (with one, the unlock does it).
         else if (e.Mode == PowerModes.Resume && !_locked) Dispatcher.BeginInvoke(() => ScreenForLock(false));
     }
+
+    // ---- the D3 screen after some minutes without using the PC ------------------------------------------
+
+    /// <summary>
+    /// Settings → after N minutes without mouse or keyboard the D3's screen goes dark (the same HAN as for a lock), and
+    /// comes back on with the next input on the PC or the next touch on the D3. That touch only wakes it: it does not
+    /// run the key under the finger. Idle time is Windows' own (GetLastInputInfo), so a video playing counts as idle.
+    /// </summary>
+    bool _idleDark;
+
+    void CheckIdle()
+    {
+        if (_locked || _device.State != LinkState.Connected) return;
+        var idle = IdleTime();
+        if (!_idleDark && _settings.DarkAfterMinutes > 0 && idle >= TimeSpan.FromMinutes(_settings.DarkAfterMinutes) && !_device.ScreenOff)
+        {
+            _idleDark = true;
+            Log.Info($"PC idle for {_settings.DarkAfterMinutes} min: D3 screen off");
+            _ = Try(_device.SetScreen(false));
+        }
+        else if (_idleDark && idle < TimeSpan.FromSeconds(2)) WakeFromIdle();
+    }
+
+    /// <summary>Lights the screen again after the idle time-out; true when it was dark for that reason.</summary>
+    bool WakeFromIdle()
+    {
+        if (!_idleDark) return false;
+        _idleDark = false;
+        if (_locked) return true;
+        Log.Info("PC or D3 used again: D3 screen on");
+        _ = Try(_device.SetScreen(true));
+        return true;
+    }
+
+    static TimeSpan IdleTime()
+    {
+        var info = new LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf<LASTINPUTINFO>() };
+        return GetLastInputInfo(ref info) ? TimeSpan.FromMilliseconds(unchecked((uint)Environment.TickCount - info.dwTime)) : TimeSpan.Zero;
+    }
+
+    [StructLayout(LayoutKind.Sequential)] struct LASTINPUTINFO { public uint cbSize, dwTime; }
+    [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO info);
 
     async void ScreenForLock(bool off)
     {

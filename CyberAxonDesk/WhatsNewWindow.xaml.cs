@@ -12,6 +12,8 @@ public partial class WhatsNewWindow : Window
     public WhatsNewWindow(Version version, IReadOnlyList<string> notes)
     {
         InitializeComponent();
+        if (L.RightToLeft) FlowDirection = FlowDirection.RightToLeft;
+        Themes.AttachGlass(this);
         Heading.Text = L.F(L.WhatsNewIn, version.ToString(3));
         Notes.ItemsSource = notes;
     }
@@ -21,7 +23,7 @@ public partial class WhatsNewWindow : Window
     /// <paramref name="lastSeen"/> is empty for settings written before 0.9.5 (an update from 0.6) and set at first start.
     /// </summary>
     public static bool ShouldShow(string lastSeen, Version current) =>
-        lastSeen != current.ToString(3) && L.NotesFor(current).Count > 0;
+        lastSeen != current.ToString(3) && L.NotesSince(lastSeen, current).Count > 0;
 
     void AllNotes_Click(object sender, RoutedEventArgs e)
     {

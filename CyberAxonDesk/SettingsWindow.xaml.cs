@@ -15,24 +15,32 @@ public partial class SettingsWindow : Window
     readonly string _languageAtOpen;
     readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(4) };
     UpdateInfo? _update;
-    bool _loading = true;
 
     public SettingsWindow(AppSettings settings, UpdateInfo? knownUpdate)
     {
         InitializeComponent();
+        if (L.RightToLeft) FlowDirection = FlowDirection.RightToLeft;
+        Themes.AttachGlass(this);
         _settings = settings;
         _languageAtOpen = settings.Language;
-        (settings.Language switch { "it" => LangIt, "en" => LangEn, _ => LangSystem }).IsChecked = true;
+        ThemeText.Text = ThemeLabel(Themes.Current);
+        LanguageText.Text = LanguageLabel(settings.Language);
         AutoStart.IsChecked = AppSettings.StartsWithWindows;
         CloseToTray.IsChecked = settings.CloseToTray;
         DarkWhenLocked.IsChecked = settings.DarkWhenLocked;
+        DarkIdleButton.Content = DarkIdleLabel(settings.DarkAfterMinutes);
+        LongPressButton.Content = L.F(L.Seconds, settings.LongPressMs / 1000.0);
+        NightDimming.IsChecked = settings.NightDimming;
+        NightFrom.Text = settings.NightFrom;
+        NightTo.Text = settings.NightTo;
+        NightLevelButton.Content = $"{settings.NightBrightness} %";
+        NightRow.IsEnabled = settings.NightDimming;
         CheckUpdates.IsChecked = settings.CheckForUpdates;
         ShowOpenShortcut();
         AboutVersion.Text = L.F(L.VersionLine, UpdateCheck.Current.ToString(3));
         ShowUpdate(knownUpdate);
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); Toast.Visibility = Visibility.Collapsed; };
         Loaded += (_, _) => UppercaseSections(this);
-        _loading = false;
     }
 
     /// <summary>Section titles in capitals, as in the main window (its strings are written in capitals; these are shared).</summary>
@@ -57,12 +65,55 @@ public partial class SettingsWindow : Window
 
     // ---- language ----------------------------------------------------------------------------------
 
-    void Language_Checked(object sender, RoutedEventArgs e)
+    static string LanguageLabel(string code) => code.Length == 0 ? L.SystemLanguage : L.NativeName(code);
+
+    /// <summary>System language, then every language in its own name; the change applies after a restart.</summary>
+    void Language_Click(object sender, RoutedEventArgs e)
     {
-        if (_loading) return;
-        _settings.Language = LangIt.IsChecked == true ? "it" : LangEn.IsChecked == true ? "en" : "";
+        var menu = new System.Windows.Controls.ContextMenu { PlacementTarget = LanguageButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, MinWidth = LanguageButton.ActualWidth };
+        foreach (var code in AppSettings.Languages.Prepend(""))
+        {
+            var item = new System.Windows.Controls.MenuItem { Header = LanguageLabel(code), IsChecked = code == _settings.Language };
+            item.Click += (_, _) => SetLanguage(code);
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
+    void SetLanguage(string code)
+    {
+        _settings.Language = code;
         _settings.Save();
-        RestartRow.Visibility = _settings.Language == _languageAtOpen ? Visibility.Collapsed : Visibility.Visible;
+        LanguageText.Text = LanguageLabel(code);
+        ShowRestart();
+    }
+
+    /// <summary>Language and theme apply at the next start: the restart button shows while either differs from now.</summary>
+    void ShowRestart() =>
+        RestartRow.Visibility = _settings.Language == _languageAtOpen && Themes.Effective(_settings.Theme) == Themes.Current ? Visibility.Collapsed : Visibility.Visible;
+
+    static string ThemeLabel(string theme) => theme switch
+    {
+        "light" => L.ThemeLight, "glassdark" => L.ThemeGlassDark, "glasslight" => L.ThemeGlassLight, _ => L.ThemeDark,
+    };
+
+    void Theme_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new System.Windows.Controls.ContextMenu { PlacementTarget = ThemeButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, MinWidth = ThemeButton.ActualWidth };
+        foreach (var theme in Themes.Names)
+        {
+            bool unavailable = Themes.IsGlass(theme) && !Themes.GlassSupported;
+            var item = new System.Windows.Controls.MenuItem { Header = ThemeLabel(theme) + (unavailable ? " · " + L.NeedsWindows11 : ""), IsChecked = theme == _settings.Theme, IsEnabled = !unavailable };
+            item.Click += (_, _) =>
+            {
+                _settings.Theme = theme;
+                _settings.Save();
+                ThemeText.Text = ThemeLabel(theme);
+                ShowRestart();
+            };
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
     }
 
     void Restart_Click(object sender, RoutedEventArgs e)
@@ -82,6 +133,80 @@ public partial class SettingsWindow : Window
             ShowToast(ex.Message);
         }
         AutoStart.IsChecked = AppSettings.StartsWithWindows;
+    }
+
+    static string DarkIdleLabel(int minutes) => minutes <= 0 ? L.Never : L.F(L.AfterMinutes, minutes);
+
+    void DarkIdle_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new System.Windows.Controls.ContextMenu { PlacementTarget = DarkIdleButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, MinWidth = DarkIdleButton.ActualWidth };
+        foreach (int minutes in AppSettings.DarkAfterChoices)
+        {
+            var item = new System.Windows.Controls.MenuItem { Header = DarkIdleLabel(minutes), IsChecked = minutes == _settings.DarkAfterMinutes };
+            item.Click += (_, _) =>
+            {
+                _settings.DarkAfterMinutes = minutes;
+                _settings.Save();
+                DarkIdleButton.Content = DarkIdleLabel(minutes);
+            };
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
+    void NightDimming_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.NightDimming = NightDimming.IsChecked == true;
+        _settings.Save();
+        NightRow.IsEnabled = _settings.NightDimming;
+    }
+
+    /// <summary>A time is kept only when it reads as HH:mm; otherwise the box goes back to the saved one.</summary>
+    void NightTime_LostFocus(object sender, RoutedEventArgs e)
+    {
+        var box = (System.Windows.Controls.TextBox)sender;
+        if (AppSettings.ParseTime(box.Text) is not { } t)
+        {
+            ShowToast(L.ErrTime);
+            box.Text = box == NightFrom ? _settings.NightFrom : _settings.NightTo;
+            return;
+        }
+        var text = t.ToString(@"hh\:mm", System.Globalization.CultureInfo.InvariantCulture);
+        box.Text = text;
+        if (box == NightFrom) _settings.NightFrom = text; else _settings.NightTo = text;
+        _settings.Save();
+    }
+
+    static readonly int[] NightLevels = [5, 10, 15, 20, 30, 40, 50];
+
+    void NightLevel_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new System.Windows.Controls.ContextMenu { PlacementTarget = NightLevelButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, MinWidth = NightLevelButton.ActualWidth };
+        foreach (int level in NightLevels)
+        {
+            var item = new System.Windows.Controls.MenuItem { Header = $"{level} %", IsChecked = level == _settings.NightBrightness };
+            item.Click += (_, _) => { _settings.NightBrightness = level; _settings.Save(); NightLevelButton.Content = $"{level} %"; };
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
+    /// <summary>Only the offered times can be chosen (TouchTracker.LongPressChoices); the window applies it when Settings closes.</summary>
+    void LongPress_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new System.Windows.Controls.ContextMenu { PlacementTarget = LongPressButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, MinWidth = LongPressButton.ActualWidth };
+        foreach (int ms in Device.TouchTracker.LongPressChoices)
+        {
+            var item = new System.Windows.Controls.MenuItem { Header = L.F(L.Seconds, ms / 1000.0), IsChecked = ms == _settings.LongPressMs };
+            item.Click += (_, _) =>
+            {
+                _settings.LongPressMs = ms;
+                _settings.Save();
+                LongPressButton.Content = L.F(L.Seconds, ms / 1000.0);
+            };
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
     }
 
     void DarkWhenLocked_Click(object sender, RoutedEventArgs e)

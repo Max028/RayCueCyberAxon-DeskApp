@@ -30,16 +30,25 @@
                 <ContentControl Style="{StaticResource Card}" Margin="0,0,0,14">
                     <StackPanel>
                         <TextBlock Text="{x:Static local:L.LanguageTitle}" Style="{StaticResource Section}" Margin="0,0,0,8"/>
-                        <Border Style="{StaticResource SegmentTrack}">
-                            <UniformGrid Columns="3">
-                                <RadioButton x:Name="LangSystem" Style="{StaticResource Segment}" GroupName="Lang" Checked="Language_Checked" Content="{x:Static local:L.SystemLanguage}"/>
-                                <RadioButton x:Name="LangIt" Style="{StaticResource Segment}" GroupName="Lang" Checked="Language_Checked" Content="Italiano"/>
-                                <RadioButton x:Name="LangEn" Style="{StaticResource Segment}" GroupName="Lang" Checked="Language_Checked" Content="English"/>
-                            </UniformGrid>
-                        </Border>
+                        <Button x:Name="LanguageButton" Style="{StaticResource SecondaryBtn}" Click="Language_Click" HorizontalAlignment="Left" MinWidth="220"
+                                HorizontalContentAlignment="Stretch" AutomationProperties.Name="{x:Static local:L.LanguageTitle}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="&#xE70D;" Style="{StaticResource Glyph}" FontSize="9" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="LanguageText"/>
+                            </DockPanel>
+                        </Button>
+                        <TextBlock Text="{x:Static local:L.ThemeTitle}" Style="{StaticResource Section}" Margin="0,16,0,8"/>
+                        <Button x:Name="ThemeButton" Style="{StaticResource SecondaryBtn}" Click="Theme_Click" HorizontalAlignment="Left" MinWidth="220"
+                                HorizontalContentAlignment="Stretch" AutomationProperties.Name="{x:Static local:L.ThemeTitle}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="&#xE70D;" Style="{StaticResource Glyph}" FontSize="9" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="ThemeText"/>
+                            </DockPanel>
+                        </Button>
+                        <TextBlock Text="{x:Static local:L.ThemeHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,6,0,0"/>
                         <DockPanel x:Name="RestartRow" Margin="0,10,0,0" Visibility="Collapsed">
                             <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryBtn}" Content="{x:Static local:L.RestartNow}" Click="Restart_Click"/>
-                            <TextBlock Text="{x:Static local:L.LanguageAfterRestart}" Style="{StaticResource Hint}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <TextBlock Text="{x:Static local:L.AppliesAfterRestart}" Style="{StaticResource Hint}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
                         </DockPanel>
                     </StackPanel>
                 </ContentControl>
@@ -65,6 +74,14 @@
                             </StackPanel>
                         </DockPanel>
                         <DockPanel Margin="0,16,0,0">
+                            <Button x:Name="DarkIdleButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryBtn}" Click="DarkIdle_Click" VerticalAlignment="Center"
+                                    MinWidth="170" AutomationProperties.Name="{x:Static local:L.DarkIdleTitle}"/>
+                            <StackPanel>
+                                <TextBlock Text="{x:Static local:L.DarkIdleTitle}" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                                <TextBlock Text="{x:Static local:L.DarkIdleHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,2,12,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,16,0,0">
                             <TextBox x:Name="OpenShortcut" DockPanel.Dock="Right" Width="170" VerticalAlignment="Center" IsReadOnly="True" Cursor="Hand"
                                      PreviewKeyDown="OpenShortcut_PreviewKeyDown" LostKeyboardFocus="OpenShortcut_LostFocus"
                                      AutomationProperties.Name="{x:Static local:L.OpenShortcutTitle}"/>
@@ -79,6 +96,43 @@
                             <StackPanel>
                                 <TextBlock Text="{x:Static local:L.CloseToTrayTitle}"/>
                                 <TextBlock Text="{x:Static local:L.CloseToTrayHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,2,12,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </ContentControl>
+
+                <!-- Night brightness -->
+                <ContentControl Style="{StaticResource Card}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <DockPanel>
+                            <ToggleButton x:Name="NightDimming" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="NightDimming_Click" VerticalAlignment="Center"
+                                          AutomationProperties.Name="{x:Static local:L.NightTitle}"/>
+                            <StackPanel>
+                                <TextBlock Text="{x:Static local:L.NightTitle}" Style="{StaticResource Section}" Margin="0,0,0,6"/>
+                                <TextBlock Text="{x:Static local:L.NightHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <WrapPanel x:Name="NightRow" Margin="0,12,0,0">
+                            <TextBlock Text="{x:Static local:L.NightFromLabel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBox x:Name="NightFrom" Width="70" LostKeyboardFocus="NightTime_LostFocus" AutomationProperties.Name="{x:Static local:L.NightFromLabel}"/>
+                            <TextBlock Text="{x:Static local:L.NightToLabel}" VerticalAlignment="Center" Margin="10,0,8,0"/>
+                            <TextBox x:Name="NightTo" Width="70" LostKeyboardFocus="NightTime_LostFocus" AutomationProperties.Name="{x:Static local:L.NightToLabel}"/>
+                            <TextBlock Text="{x:Static local:L.NightLevel}" VerticalAlignment="Center" Margin="18,0,8,0"/>
+                            <Button x:Name="NightLevelButton" Style="{StaticResource SecondaryBtn}" Click="NightLevel_Click" MinWidth="80" AutomationProperties.Name="{x:Static local:L.NightLevel}"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </ContentControl>
+
+                <!-- Keys -->
+                <ContentControl Style="{StaticResource Card}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static local:L.KeysSection}" Style="{StaticResource Section}" Margin="0,0,0,10"/>
+                        <DockPanel>
+                            <Button x:Name="LongPressButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryBtn}" Click="LongPress_Click" VerticalAlignment="Center"
+                                    MinWidth="120" AutomationProperties.Name="{x:Static local:L.LongPressTime}"/>
+                            <StackPanel>
+                                <TextBlock Text="{x:Static local:L.LongPressTime}"/>
+                                <TextBlock Text="{x:Static local:L.LongPressTimeHint}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,2,12,0"/>
                             </StackPanel>
                         </DockPanel>
                     </StackPanel>

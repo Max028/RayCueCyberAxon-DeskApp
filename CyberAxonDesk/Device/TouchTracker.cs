@@ -1,6 +1,6 @@
 namespace CyberAxonDesk.Device;
 
-/// <summary>A tap on key 0-11; Long when the finger stayed down at least <see cref="TouchTracker.LongPress"/>.</summary>
+/// <summary>A tap on key 0-11; Long when the finger stayed down at least the tracker's <see cref="TouchTracker.LongPress"/>.</summary>
 public readonly record struct KeyTap(int Key, bool Long);
 
 /// <summary>
@@ -11,7 +11,18 @@ public readonly record struct KeyTap(int Key, bool Long);
 /// </summary>
 public sealed class TouchTracker
 {
-    public static readonly TimeSpan LongPress = TimeSpan.FromMilliseconds(500);
+    public static readonly TimeSpan DefaultLongPress = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>
+    /// The long-press times offered in Settings. All are below the 15 s guard of hold-to-repeat and none needs to agree
+    /// with its 400 ms start: a key repeats only when its hold action repeats, and then the tap that ends it is dropped.
+    /// </summary>
+    public static readonly int[] LongPressChoices = [300, 400, 500, 700, 1000];
+
+    /// <summary>One of <see cref="LongPressChoices"/> (ms); anything else falls back to the default.</summary>
+    public static TimeSpan Allowed(int ms) => LongPressChoices.Contains(ms) ? TimeSpan.FromMilliseconds(ms) : DefaultLongPress;
+
+    public TimeSpan LongPress { get; set; } = DefaultLongPress;
 
     int _key = -1;
     bool _moved;

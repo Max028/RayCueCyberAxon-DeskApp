@@ -19,7 +19,8 @@ public sealed record UpdateInfo(Version Version, string Tag, string PageUrl, str
 ///   SHA-256 GitHub publishes for that file ("digest"); otherwise it is deleted and nothing runs. The installer is not
 ///   code-signed, so this checksum is what ties the file to the release.
 /// - The request goes to api.github.com with no data but a generic User-Agent; GitHub sees the PC's IP address.
-/// - The releases list is read, not /releases/latest, because every release so far is a pre-release (beta).
+/// - The releases list is read, not /releases/latest: the betas up to 0.9.5 were pre-releases, which /latest skips, and a
+///   beta-vX.Y.Z tag must keep counting for the versions that still check for it.
 /// </summary>
 public static partial class UpdateCheck
 {

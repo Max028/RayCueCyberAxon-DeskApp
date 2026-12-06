@@ -1,44 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Palette of RayCue's CyberAxon artwork (sampled from the official product image): near-black panels with grey
-         hairlines, neon green for what is active, the deeper green of its icons, mint for the brightest highlights. -->
-    <SolidColorBrush x:Key="Bg" Color="#030505"/>
-    <SolidColorBrush x:Key="Panel" Color="#080B0D"/>
-    <SolidColorBrush x:Key="Raised" Color="#0F1417"/>
-    <SolidColorBrush x:Key="Hover" Color="#161D1F"/>
-    <SolidColorBrush x:Key="Line" Color="#1F2527"/>
-    <SolidColorBrush x:Key="LineStrong" Color="#2E3335"/>
-    <SolidColorBrush x:Key="Text" Color="#F1F7F3"/>
-    <SolidColorBrush x:Key="Muted" Color="#9AA8A0"/>
-    <SolidColorBrush x:Key="Faint" Color="#5E6B64"/>
-    <SolidColorBrush x:Key="Accent" Color="#0CC25C"/>
-    <SolidColorBrush x:Key="AccentHover" Color="#2BDD78"/>
-    <SolidColorBrush x:Key="AccentSoft" Color="#1A0CC25C"/>
-    <SolidColorBrush x:Key="Neon" Color="#58FF84"/>
-    <SolidColorBrush x:Key="NeonSoft" Color="#2258FF84"/>
-    <SolidColorBrush x:Key="Mint" Color="#CEFEE2"/>
-    <SolidColorBrush x:Key="Green" Color="#0CC955"/>
-    <SolidColorBrush x:Key="GreenDim" Color="#1C7E42"/>
-    <SolidColorBrush x:Key="GreenSoft" Color="#140CC955"/>
-    <SolidColorBrush x:Key="Track" Color="#232A2C"/>
-    <SolidColorBrush x:Key="Warn" Color="#F5A524"/>
-    <SolidColorBrush x:Key="WarnSoft" Color="#1FF5A524"/>
-    <SolidColorBrush x:Key="Danger" Color="#E5484D"/>
-    <SolidColorBrush x:Key="CaptionHover" Color="#161D1F"/>
-    <!-- Panels: a faint lift at the top, as on the artwork's cards -->
-    <LinearGradientBrush x:Key="PanelFill" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#0D1214" Offset="0"/>
-        <GradientStop Color="#060809" Offset="1"/>
-    </LinearGradientBrush>
-    <!-- The green glow at the top of the artwork, behind everything -->
-    <RadialGradientBrush x:Key="Backdrop" Center="0.5,0" GradientOrigin="0.5,0" RadiusX="0.75" RadiusY="0.55">
-        <GradientStop Color="#2A0CC25C" Offset="0"/>
-        <GradientStop Color="#0A0CC25C" Offset="0.55"/>
-        <GradientStop Color="#000CC25C" Offset="1"/>
-    </RadialGradientBrush>
-    <DropShadowEffect x:Key="NeonGlow" Color="#58FF84" BlurRadius="14" ShadowDepth="0" Opacity="0.55"/>
-
     <!-- Bahnschrift (DIN-style, ships with Windows): the squared, technical type of the artwork's labels -->
     <FontFamily x:Key="Display">Bahnschrift, Segoe UI</FontFamily>
     <FontFamily x:Key="Body">Bahnschrift, Segoe UI Variable Text, Segoe UI</FontFamily>
@@ -46,11 +8,7 @@
     <!-- Orbitron Bold (OFL, embedded; WPF cannot pick a weight from the variable file, hence the static one): the closest
          open font to the wide, rounded-square "CYBERAXON D3" lettering of the artwork. -->
     <FontFamily x:Key="Brand">pack://application:,,,/Assets/Fonts/#Orbitron</FontFamily>
-    <!-- The artwork's lettering runs from neon green at the top to mint at the bottom -->
-    <LinearGradientBrush x:Key="BrandFill" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#58FF84" Offset="0.1"/>
-        <GradientStop Color="#CEFEE2" Offset="0.95"/>
-    </LinearGradientBrush>
+
 
     <Style x:Key="FocusRing">
         <Setter Property="Control.Template">
@@ -279,7 +237,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="B" Background="{StaticResource Bg}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="8">
+                    <Border x:Name="B" Background="{StaticResource Field}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="8">
                         <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -300,7 +258,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="PasswordBox">
-                    <Border x:Name="B" Background="{StaticResource Bg}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="8">
+                    <Border x:Name="B" Background="{StaticResource Field}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="8">
                         <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>

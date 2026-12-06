@@ -1,11 +1,9 @@
-using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using CyberAxonDesk.Device;
@@ -33,12 +31,20 @@ public partial class MainWindow
         InspectorTitle.Text = def?.Name ?? key.Kind;
         InspectorCategory.Text = L.F(L.KeyOnPage, _selected!.Value + 1, _page + 1);
         InspectorPreview.Source = KeyRenderer.Draw(key, 192, face: FaceOf(key));
-        ResetIconButton.Visibility = key.Image == null ? Visibility.Collapsed : Visibility.Visible;
+        ResetIconButton.Visibility = key.Image == null && key.Glyph == null ? Visibility.Collapsed : Visibility.Visible;
 
         InspectorFields.Children.Clear();
         InspectorFields.Children.Add(Field(L.KeyLabel, MakeTextBox(key.Title, v => { key.Title = v.Trim(); Changed(); }, L.KeyLabelPlaceholder)));
+        InspectorFields.Children.Add(LookEditor(key));
         if (def != null) foreach (var p in def.Params) InspectorFields.Children.Add(ParamEditor(key, p));
         if (def?.IsContainer == true) InspectorFields.Children.Add(StepsEditor(key, def));
+        if (key.Kind is "obs.source" or "obs.filter" or "obs.mute" or "obs.studiomode" or "obs.vcam" or "obs.replaytoggle")
+            InspectorFields.Children.Add(new TextBlock { Text = L.ObsStateHint, Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
+        if (def?.Category is ActionCatalog.Obs or ActionCatalog.Discord)
+            InspectorFields.Children.Add(new TextBlock { Text = L.TestingNotice, Style = (Style)FindResource("Hint"), Foreground = (Brush)FindResource("Warn"),
+                                                         TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
+        if (key.Kind == "live.nowplaying")
+            InspectorFields.Children.Add(new TextBlock { Text = L.NowPlayingHint, Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
         if (key.Kind is "live.stopwatch" or "live.timer")
             InspectorFields.Children.Add(new TextBlock { Text = L.LiveHint, Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
         if (def?.WhileHeld != true) InspectorFields.Children.Add(HoldEditor(key)); // push-to-talk: holding is the action itself
@@ -196,6 +202,12 @@ public partial class MainWindow
                 });
                 num.Width = 120; num.HorizontalAlignment = HorizontalAlignment.Left;
                 return Field(p.Label, num);
+            case ParamType.Profile:
+            {
+                var profiles = Profile.All();
+                var current = profiles.FirstOrDefault(pr => pr.Id == value && key.Args.ContainsKey(p.Name));
+                return Field(p.Label, ChoiceButton(current?.DisplayName ?? "", profiles.Select(pr => (pr.DisplayName, (Action)(() => { Set(pr.Id); ShowInspector(); })))));
+            }
             case ParamType.Choice:
                 var options = p.Options ?? [];
                 var chosen = options.FirstOrDefault(o => o.Value == value) ?? options.FirstOrDefault();
@@ -225,7 +237,7 @@ public partial class MainWindow
     FrameworkElement HoldEditor(KeyConfig key)
     {
         var panel = new StackPanel();
-        panel.Children.Add(new TextBlock { Text = L.LongPressHint, Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+        panel.Children.Add(new TextBlock { Text = L.F(L.LongPressHint, _settings.LongPressMs / 1000.0), Style = (Style)FindResource("Hint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
         if (key.Hold is { } hold)
         {
             var hdef = ActionCatalog.Find(hold.Kind);
@@ -325,7 +337,100 @@ public partial class MainWindow
         return b;
     }
 
+    // ---- look: colours, text size, icon from the library -----------------------------------------------
+
+    static readonly string[] TilePalette = ["#C62828", "#EF6C00", "#F9A825", "#2E7D32", "#00838F", "#1565C0", "#5E35B1", "#AD1457", "#4E342E", "#455A64", "#000000", "#ECEFF1"];
+    static readonly string[] InkPalette = ["#FFFFFF", "#101412", "#58FF84", "#FFD54F", "#FF8A80", "#82B1FF", "#EA80FC", "#FFAB40"];
+
+    FrameworkElement LookEditor(KeyConfig key)
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock { Text = L.LookBackground, Style = (Style)FindResource("Hint"), Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(Swatches(TilePalette, key.Background, v => key.Background = v));
+        panel.Children.Add(new TextBlock { Text = L.LookInk, Style = (Style)FindResource("Hint"), Margin = new Thickness(0, 8, 0, 4) });
+        panel.Children.Add(Swatches(InkPalette, key.TextColor, v => key.TextColor = v));
+        panel.Children.Add(new TextBlock { Text = L.LookTextSize, Style = (Style)FindResource("Hint"), Margin = new Thickness(0, 8, 0, 4) });
+        (string? Value, string Label)[] sizes = [("small", L.SizeSmall), (null, L.SizeNormal), ("large", L.SizeLarge)];
+        var size = ChoiceButton(sizes.First(s => s.Value == key.TextSize).Label,
+                                sizes.Select(s => (s.Label, (Action)(() => { key.TextSize = s.Value; Changed(); ShowInspector(); }))));
+        size.HorizontalAlignment = HorizontalAlignment.Left;
+        size.MinWidth = 140;
+        panel.Children.Add(size);
+        return Field(L.KeyLook, panel);
+    }
+
+    /// <summary>A row of colour swatches, the first being the app's own look (null); the chosen one is outlined.</summary>
+    WrapPanel Swatches(string[] palette, string? current, Action<string?> set)
+    {
+        var row = new WrapPanel();
+        foreach (var hex in palette.Prepend(null))
+        {
+            bool chosen = string.Equals(hex, current, StringComparison.OrdinalIgnoreCase);
+            var swatch = new Border
+            {
+                Width = 24, Height = 24, CornerRadius = new CornerRadius(7), Margin = new Thickness(0, 0, 6, 6), Cursor = Cursors.Hand, Focusable = true,
+                Background = hex == null ? new SolidColorBrush(Color.FromRgb(0x16, 0x22, 0x1C)) : new SolidColorBrush(KeyRenderer.ParseColor(hex)!.Value),
+                BorderThickness = new Thickness(2),
+                BorderBrush = chosen ? (Brush)FindResource("Neon") : (Brush)FindResource("Line"),
+                ToolTip = hex ?? L.LookDefault,
+                Child = hex == null ? new TextBlock { Text = "\uE711", FontFamily = (FontFamily)FindResource("Icons"), FontSize = 10, Foreground = (Brush)FindResource("Faint"),
+                                                      HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } : null,
+            };
+            AutomationPropertiesHelper.SetName(swatch, hex ?? L.LookDefault);
+            void Pick() { set(hex); Changed(); ShowInspector(); }
+            swatch.MouseLeftButtonUp += (_, _) => Pick();
+            swatch.KeyDown += (_, e) => { if (e.Key is Key.Enter or Key.Space) { Pick(); e.Handled = true; } };
+            row.Children.Add(swatch);
+        }
+        return row;
+    }
+
+    /// <summary>"Change icon": a ready-made icon from the library, or the user's own picture.</summary>
     void KeyImage_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = PlacementMode.Bottom };
+        var library = new MenuItem { Header = L.IconFromLibrary };
+        library.Click += (_, _) => ShowIconLibrary((UIElement)sender);
+        var file = new MenuItem { Header = L.IconFromFile };
+        file.Click += (_, _) => PickKeyPicture();
+        menu.Items.Add(library);
+        menu.Items.Add(file);
+        menu.IsOpen = true;
+    }
+
+    void ShowIconLibrary(UIElement anchor)
+    {
+        if (_selected is not int s || CurrentPage.Keys[s] is not { } key) return;
+        var list = new StackPanel { Margin = new Thickness(12) };
+        var popup = new Popup { PlacementTarget = anchor, Placement = PlacementMode.Right, StaysOpen = false, AllowsTransparency = true };
+        foreach (var group in IconLibrary.Groups)
+        {
+            list.Children.Add(new TextBlock { Text = group.Name, Style = (Style)FindResource("Label"), Margin = new Thickness(2, list.Children.Count == 0 ? 0 : 10, 0, 6) });
+            var grid = new WrapPanel { Width = 10 * 38 };
+            foreach (char c in group.Glyphs)
+            {
+                var glyph = c.ToString();
+                var b = new Button
+                {
+                    Style = (Style)FindResource("GhostBtn"), Width = 36, Height = 36, Margin = new Thickness(0, 0, 2, 2), Padding = new Thickness(0),
+                    Content = new TextBlock { Text = glyph, FontFamily = (FontFamily)FindResource("Icons"), FontSize = 18,
+                                              Foreground = (Brush)FindResource(glyph == key.Glyph ? "Neon" : "Text") },
+                };
+                AutomationPropertiesHelper.SetName(b, $"{group.Name} U+{(int)c:X4}");
+                b.Click += (_, _) => { key.Glyph = glyph; key.Image = null; popup.IsOpen = false; Changed(); ShowInspector(); };
+                grid.Children.Add(b);
+            }
+            list.Children.Add(grid);
+        }
+        popup.Child = new Border
+        {
+            Background = (Brush)FindResource("Raised"), BorderBrush = (Brush)FindResource("LineStrong"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
+            Child = new ScrollViewer { MaxHeight = 460, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = list },
+        };
+        popup.IsOpen = true;
+    }
+
+    void PickKeyPicture()
     {
         if (_selected is not int s || CurrentPage.Keys[s] is not { } key) return;
         var dlg = new OpenFileDialog { Filter = L.ImageFilter };
@@ -337,6 +442,7 @@ public partial class MainWindow
             var square = ScreenImage.Fill(ScreenImage.Load(dlg.FileName), 216, 216);
             ScreenImage.SavePng(square, Path.Combine(folder, name));
             key.Image = name;
+            key.Glyph = null;
             Changed();
             ShowInspector();
         }
@@ -350,6 +456,7 @@ public partial class MainWindow
     {
         if (_selected is not int s || CurrentPage.Keys[s] is not { } key) return;
         key.Image = null;
+        key.Glyph = null;
         Changed();
         ShowInspector();
     }

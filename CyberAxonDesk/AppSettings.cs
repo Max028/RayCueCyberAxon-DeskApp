@@ -42,6 +42,36 @@ public sealed class AppSettings
 
     /// <summary>The D3's screen turns off while the PC is locked or asleep (HAN) and back on at unlock (DIS).</summary>
     public bool DarkWhenLocked { get; set; } = true;
+
+    /// <summary>A second, lower brightness from NightFrom to NightTo ("HH:mm", across midnight when From is later).</summary>
+    public bool NightDimming { get; set; }
+    public string NightFrom { get; set; } = "22:00";
+    public string NightTo { get; set; } = "07:00";
+    public int NightBrightness { get; set; } = 20;
+
+    /// <summary>Whether <paramref name="now"/> falls in the night hours (only when night dimming is on).</summary>
+    public bool IsNight(DateTime now) =>
+        NightDimming && ParseTime(NightFrom) is { } from && ParseTime(NightTo) is { } to && InWindow(now.TimeOfDay, from, to);
+
+    /// <summary>From included, To excluded; a window that crosses midnight (22:00–07:00) wraps; From = To is never.</summary>
+    public static bool InWindow(TimeSpan t, TimeSpan from, TimeSpan to) => from <= to ? t >= from && t < to : t >= from || t < to;
+
+    /// <summary>"7:00" or "07:00"; null for anything else.</summary>
+    public static TimeSpan? ParseTime(string text) =>
+        TimeSpan.TryParseExact(text.Trim(), ["h\\:mm", "hh\\:mm"], System.Globalization.CultureInfo.InvariantCulture, out var t) && t < TimeSpan.FromDays(1) ? t : null;
+
+    /// <summary>One of Themes.Names: "dark" (default), "light", "glassdark", "glasslight". Applies at the next start.</summary>
+    public string Theme { get; set; } = "dark";
+
+    /// <summary>The profile shown (Keys.Profile.Id): "" = the main one.</summary>
+    public string ActiveProfile { get; set; } = "";
+
+    /// <summary>Milliseconds a finger rests on a key for a long press: one of TouchTracker.LongPressChoices.</summary>
+    public int LongPressMs { get; set; } = 500;
+
+    /// <summary>Minutes without mouse or keyboard after which the D3's screen turns off; 0 = never.</summary>
+    public int DarkAfterMinutes { get; set; }
+    public static readonly int[] DarkAfterChoices = [0, 5, 10, 15, 30, 60];
     public DateTime? LastUpdateCheck { get; set; }
 
     /// <summary>The version whose window was last opened (x.y.z), to show What's new once after an update.</summary>
@@ -67,7 +97,8 @@ public sealed class AppSettings
         return ids;
     }
 
-    public static readonly string[] Languages = { "it", "en" };
+    /// <summary>The languages of the official app, Italian and English first (written in L.cs), the others in Lang/*.json.</summary>
+    public static readonly string[] Languages = ["it", "en", "de", "es", "fr", "pt", "pl", "ru", "ja", "ko", "zh-Hans", "zh-Hant", "ar"];
 
     public ScreenMode StartMode => StartScreen switch { "keys" => ScreenMode.Keys, "gif" => ScreenMode.Gif, _ => ScreenMode.Screensaver };
     public static string ModeName(ScreenMode m) => m switch { ScreenMode.Keys => "keys", ScreenMode.Gif => "gif", _ => "screensaver" };
@@ -82,6 +113,11 @@ public sealed class AppSettings
             var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new AppSettings();
             if (!Languages.Contains(s.Language)) s.Language = "";
             s.Brightness = Math.Clamp(s.Brightness, MinBrightness, 100);
+            if (!DarkAfterChoices.Contains(s.DarkAfterMinutes)) s.DarkAfterMinutes = 0;
+            if (!TouchTracker.LongPressChoices.Contains(s.LongPressMs)) s.LongPressMs = 500;
+            s.NightBrightness = Math.Clamp(s.NightBrightness, MinBrightness, 100);
+            if (ParseTime(s.NightFrom ?? "") == null) s.NightFrom = "22:00";
+            if (ParseTime(s.NightTo ?? "") == null) s.NightTo = "07:00";
             if (s.StartScreen is not ("screensaver" or "keys" or "gif")) s.StartScreen = "screensaver";
             s.ExtraDevices ??= [];
             s.CollapsedCategories ??= [];

@@ -45,6 +45,33 @@ fetched once, read-only. No firmware was downloaded, nothing was sent to the dev
 
 These addresses are kept, switched off, in `CyberAxonDesk/Device/FirmwareSource.cs`. Nothing in the app reads them.
 
+Checked again on **2026-12-06** with `tools/check_firmware.py` (read-only): both RayCue files still 404; Mirabox's
+generic list now names only MBox-N1 (`V3.N1.01.001`, `d13x_N1-HID_01.011.img`). Still nothing for the D3 or the D5.
+
+### If a D3 firmware is ever published
+
+Run `python tools/check_firmware.py` from time to time (it only reads the three lists, never downloads an image). If it
+ever shows something for RayCue or the CyberAxon:
+
+1. **Do not flash it, and never with this app.** CyberAxon Desk has no firmware code and must not get any; the tools
+   do not either. Writing the screen controller is the one thing that can make the dock unusable, and nothing is known
+   about undoing it: no command reads the current firmware back, so no copy can be kept, and whether the D3's
+   ArtInChip chip has a USB recovery mode is not known.
+2. **Record what is published** here: the list's version, `md5`, file name and URL, the date, and what RayCue says it
+   changes (release notes, store page, support answer). Ask RayCue what it fixes before considering it at all.
+3. **If it is worth it, the owner flashes it with the official app**, as RayCue intends: the official RayCue app
+   updated to the version that offers it, the dock on a USB port of the PC directly (no hub), the laptop on mains
+   power, CyberAxon Desk closed (tray → Exit), and nothing touched until it has finished and the dock has restarted.
+   That is the owner's own decision and risk; an assistant must not run, script or imitate `FirmwareUpgradeTool.exe`
+   (see CLAUDE.md).
+4. **Studying the image without flashing it** is safe: download the `.img` by hand, check its MD5 against the list,
+   and read it statically (it is an ArtInChip AIC image; tools that unpack firmware images can list what is inside).
+   That can show whether the key layout, the gaps between keys or the background behind them are settings in it,
+   which is what keys spanning several slots would need (see "Pictures" above).
+5. **After any firmware change**, verify everything in this file again before trusting it: `d3tool.py info`, `keytest`,
+   a screensaver on slot 3, the GIF, touch and swipe reports, screen off and on. Commands or timings may have changed;
+   record each difference with its evidence.
+
 ## Host → device (EP 0x03)
 
 1024-byte payloads. Commands: `43 52 54 00 00` (`CRT\0\0`), a three-letter ASCII name at bytes 5–7, arguments from
@@ -82,6 +109,29 @@ turned it back on. Neither sends a reply. The app uses them while Windows is loc
 - Every picture travels as a baseline JFIF JPEG, 4:2:0, **turned 90° anticlockwise**: key icons 64 × 64, screensavers
   and GIF frames 320 × 240 as seen, i.e. 240 × 320 on the wire (ffmpeg `transpose=2`). Verified for all three.
 - Keys are numbered 1–12 left to right, top to bottom, as seen with the screen on the left. Verified with numbered icons.
+- The D3 draws each 64 × 64 icon in its own cell, with gaps between the cells: **narrow between rows, wider between
+  columns**. One picture cut into pieces across 2 × 2, 2 × 1 and 1 × 2 keys (seen 2026-12-05 by the user, test script
+  sending `MOD '2'`, `CLE FF`, twelve `BAT`, `STP`) did not read as one key: the uneven gaps split it visibly. So keys
+  spanning several slots, like phone widgets, were not built. The gaps were judged by eye, not measured.
+- **The gaps show the screensaver picture.** With a test picture in slot 3 (magenta, white 16 px grid) on screen,
+  `MOD '2'`, twelve square `BAT` icons and `STP` with **no `CLE FF`** showed the magenta grid between the keys
+  (2026-12-05, the user watching). The first send, with the magenta picture just uploaded and on screen, switched to
+  the keys but the gaps were **dark** (photo); after swiping around (no app running, so no keys) back to the magenta
+  screensaver, the same send showed the magenta grid. Not yet known why: perhaps the picture becomes the background
+  only once shown by a swipe, not right after its upload. So the key
+  screen has a background, and it is the screensaver surface: a picture there could fill the gaps under a big key, or
+  serve as a wallpaper behind the keys.
+- **Which picture that background is** (same day, same keys sent with no `CLE FF` from each screen, the user
+  watching): from the GIF, the gaps were dark; from another screensaver slot, they showed **that** screensaver. So the
+  background is simply the screensaver last on screen, whichever slot, and there is no way to pick it: the D3 shows
+  the slot the user swiped to, and `MOD '1'` brings back that same one. A fixed background behind the keys (or gaps
+  filled under a big key) would need the same picture in all three slots, which would then show as the screensaver
+  too. Not built. Slot 3 was restored afterwards with the user's picture.
+- **Where the key cells are** (measured 2026-12-05 from a photo of that test, straightened and read against the 16 px
+  grid; about ±3 px): each icon is drawn 1:1 in a 64 × 64 cell; columns are 16 px apart, rows about 8 px apart; the
+  margins are about 8 px left and right and 12–16 px top and bottom. The model x = 8 + 80·column, y = 16 + 72·row
+  (column 0–3, row 0–2, screen on the left) fits the photo. A letter of the wallpaper's text showed in a gap, which
+  confirms the picture behind the keys is the slot-3 screensaver, unscaled.
 - After `MOD '2'` the key screen stays blank until the icons are sent again (`BAT`…, `STP`).
 - The time off (`HAN`) empties the key screen: after `HAN` then `DIS` alone, swipes went between screensaver and GIF
   only (seen 2026-12-02). Icons sent **while the screen is off**, as `BAT`… `STP` with no `MOD`, are kept: after `DIS`

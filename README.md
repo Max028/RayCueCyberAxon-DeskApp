@@ -3,11 +3,15 @@
 **An unofficial, open-source Windows app for the touchscreen of the RayCue CyberAxon D3 dock**: its 12 keys, its three
 screensavers, its GIF, its brightness and orientation. It is one small app that replaces the official one.
 
+> [!NOTE]
+> **Version 1.0.0, stable.** The official software had problems from the very first step: GIFs never reached the
+> device, uploads froze the screen, screensaver slots got corrupted. All of it was rebuilt from scratch by watching USB
+> traffic, and every feature below was checked on a real D3. It has run on one PC with one D3 so far, so please
+> [report](../../issues/new/choose) what works and what does not on yours.
+
 > [!WARNING]
-> **Beta (0.9.5). Still being tested.** The official software had problems from the very first step: GIFs never
-> reached the device, uploads froze the screen, screensaver slots got corrupted. All of it was rebuilt from scratch by
-> watching USB traffic, and every feature below was checked on a real D3. But it has run on one PC with one D3 for a
-> short time. Use it, and [report](../../issues/new/choose) what works and what does not.
+> **The OBS and Discord actions are still being tested** and may not work in every case (different OBS versions,
+> Discord keybinds, setups). Everything else is stable. If one of them misbehaves, a report with the log helps.
 
 Free (MIT licence), independent, **not affiliated with RayCue, Mirabox or HotSpot**.
 
@@ -28,6 +32,7 @@ Free (MIT licence), independent, **not affiliated with RayCue, Mirabox or HotSpo
 - [Building from source](#building-from-source)
 - [Work on it yourself](#work-on-it-yourself)
 - [Contributing](#contributing)
+- [Code signing policy and privacy](#code-signing-policy-and-privacy)
 - [Licence and notices](#licence-and-notices)
 
 ## Why: the official app really sucks
@@ -85,13 +90,22 @@ and, where it is about USB, confirmed in captures:
   picture. Actions run on a real tap only: a swipe that starts on a key never runs it.
   - **Arrange**: drag a key onto another to swap them; right-click a key (or Ctrl+C, Ctrl+X, Ctrl+V, Del) to copy, cut,
     paste or clear it. Right-click a page number to duplicate the page or move it left or right.
-  - **Long press**: holding a key for half a second can run a second action of its own (set under the key's settings).
+  - **Look**: a key can have its own colour, icon and text colour, and small, normal or large text; *Change icon*
+    offers your own picture or a ready-made icon from the library (about 110, from the Segoe Fluent Icons font that
+    comes with Windows).
+  - **Long press**: holding a key for half a second (0.3–1 s, set in Settings) can run a second action of its own.
   - *CyberAxon D3*: next/previous page, go to page, back to the previous page (with *go to page*, this makes folders),
     brightness up/down (keeps changing while held), show the screensaver, show the GIF.
   - *Live keys*, redrawn by themselves: clock (time, with seconds, or date), world time (16 cities, daylight saving
     included), countdown to a date (days, then hours), stopwatch and timer (tap to start or stop, hold to reset; the
-    timer rings), page number. OBS's record and stream keys turn red with the running time while
-    OBS records or streams. Only keys whose picture changed are sent to the D3.
+    timer rings), page number, CPU use, RAM use or temperature (red from 90), a note with an optional reminder (daily
+    or on a date: the key turns red and rings until tapped), the weather in a city, and what is playing in Windows
+    (title and cover from Spotify, a browser or a player; a tap pauses or resumes it). OBS's record and stream keys
+    turn red with the running time while OBS records or streams, and the microphone key turns red while the
+    microphone is muted, by any program. Only keys whose picture changed are sent to the D3.
+    The weather comes from [Open-Meteo](https://open-meteo.com) (free, no account): only the city's name is sent, at
+    most every 15 minutes and only while a weather key is on the page shown. The temperature is the one Windows gets
+    from the motherboard: on some PCs it is fixed or missing.
   - *Audio and media*: play/pause, next, previous, stop, volume up/down, mute, microphone on/off, play a sound,
     stop the sounds the keys play, choose the audio output or input device, or switch to the next output, and one
     program's own volume up/down or mute (as in Windows' Volume Mixer, while it plays).
@@ -101,26 +115,33 @@ and, where it is about USB, confirmed in captures:
     Calculator, Windows Settings.
   - *OBS Studio*: start/stop recording, pause recording, start/stop streaming, virtual camera, save replay, replay
     buffer on/off, chapter marker, switch scene, show/hide a source, filter on/off, media control, studio mode,
-    transition, OBS screenshot, switch scene collection or profile, mute/unmute a source. Through OBS's own WebSocket
-    server (OBS 28 or later), no OBS plugin needed.
-  - *Discord*: mute, deafen and push-to-talk (you talk while your finger rests on the key), through Discord's own
-    keybinds (Discord lets only approved apps control it directly).
+    transition, choose the transition, OBS screenshot, switch scene collection or profile, mute/unmute a source. The
+    on/off keys (source, filter, source audio, studio mode, virtual camera, replay buffer) turn green while on in OBS,
+    red for a muted source. Through OBS's own WebSocket server (OBS 28 or later), no OBS plugin needed.
+  - *Discord*: mute, deafen, push-to-talk and push-to-mute (while your finger rests on the key), voice activity,
+    streamer mode, overlay and overlay lock, through Discord's own keybinds, and a key that opens a channel or chat
+    from its link (Discord lets only approved apps control it directly).
   - *Workflow*: multi-action (several actions in sequence, with waits), toggle (alternates two actions) and carousel
     (one action per press, round and round, as many as you like).
   - The groups fold and unfold; the app remembers which ones you closed. With the keyboard: Tab to a group or an
     action, Enter or Space to fold, Enter to put an action on the selected key.
   - Every plugin of the official app (28 built in, plus the Mirabox store ones), action by action, with what CyberAxon
     Desk does instead: [docs/official-plugins.md](docs/official-plugins.md).
+- **Profiles.** Several sets of pages ("Work", "Games"…), each with its own keys: switch from the profile menu above
+  the pages or with a key (*Switch to a profile*, *Next profile*); new, duplicate, rename, delete. Exported with the keys.
 - **A page per program.** Link a page to a program (the link button next to the page numbers): it comes up while that
   program is in front, and the page you had comes back when it is not.
 - **The D3's screen turns off while the PC is locked or asleep**, and comes back on at unlock on the screen you left,
   with no flash of the other screens (the `HAN`/`DIS` commands, verified on the D3; can be turned off in Settings).
+  It can also turn off after 5–60 minutes without mouse or keyboard (Settings, off by default): it comes back with the
+  next input on the PC or the next touch on the D3, and that touch runs nothing.
 - **Screensavers.** The three pictures stored in the D3 (swipe between them on the device). Pick a slot, then a picture
   from the gallery or any file: it is cropped to 320 × 240 and turned for the panel.
 - **GIF.** Any GIF, optimised or of any size, becomes the Motion-JPEG video the D3 plays, with its frame timing kept.
 - **Galleries.** Every screensaver and GIF you use is kept (one copy each) so you can switch back with a click.
   Right-click a thumbnail to remove it.
-- **Screen brightness**, 5–100 %, applied live and restored whenever the D3 connects.
+- **Screen brightness**, 5–100 %, applied live and restored whenever the D3 connects. Optionally a lower night level
+  between two times (Settings → Night brightness); in those hours the slider and the brightness keys change it.
 - **Start screen.** Screensaver, keys or GIF when the app starts (usually with the PC). After a lock, sleep or the D3
   powering back on, it returns to the last screen you were on.
 - **Orientation.** Screen on the left (the usual way) or on the right (the D3 turned round).
@@ -129,8 +150,10 @@ and, where it is about USB, confirmed in captures:
 - **Notification area.** Closing the window keeps the keys working; *Start with Windows* starts it hidden there.
   Nothing is sent to the D3 on exit, so the screen stays on.
 - **Settings** (gear in the title bar, or the notification-area menu):
-  - language: system, Italian or English;
-  - *Start with Windows*, and whether closing the window keeps the app running or exits it;
+  - language (the system's or one of 13) and theme;
+  - *Start with Windows*, the D3's screen off while the PC is locked or after some idle minutes, and whether closing
+    the window keeps the app running or exits it;
+  - night brightness (a lower level between two times) and the long-press time;
   - a **shortcut to open the app** from any program (for example Ctrl+Alt+D), off until you set one;
   - **updates**: at most once a day, and only if left on, the app asks GitHub whether a newer release is out (no
     personal data is sent; *Check now* asks straight away). A dot on the gear and a notification announce it.
@@ -143,8 +166,13 @@ and, where it is about USB, confirmed in captures:
   - **reset settings** to how they were at first start (keys, pictures and *Start with Windows* stay);
   - version, licence, and links to GitHub, bug reports and release notes.
 - **What's new**: the first time the window opens after an update, a short list of what changed.
-- **Italian and English**, following Windows unless chosen in Settings.
-- **Look**: dark, green neon, from RayCue's own CyberAxon artwork.
+- **13 languages**, the official app's: Italian, English, German, Spanish, French, Portuguese, Polish, Russian,
+  Japanese, Korean, Simplified and Traditional Chinese, Arabic (laid out right to left, the D3's keys excepted). It
+  follows Windows unless chosen in Settings. Italian and English are written by hand; the others were translated with
+  an AI assistant, so corrections from native speakers are welcome.
+- **Look**: dark, green neon, from RayCue's own CyberAxon artwork; or a soft light theme (grey-green, not white), and on
+  Windows 11 a dark or light **glass** theme, where what is behind the window shows through blurred, like the D3's clear
+  case (Settings → Theme, applied at the next start). The D3's own screen and keys stay dark in every theme.
 
 What it cannot do, because the D3 does not offer it:
 - switch the LEDs (only the dock's button does);
@@ -209,12 +237,13 @@ repeat the work by hand or with an AI assistant:
 
 ## Install, update, uninstall
 
-**Installer (recommended).** Download `CyberAxonDesk-Setup-<version>-beta.exe` from
+**Installer (recommended).** Download `CyberAxonDesk-Setup-<version>.exe` from
 [Releases](../../releases) and run it.
 - It installs for your user only, **without administrator rights**, under `%LOCALAPPDATA%\Programs\CyberAxon Desk`.
 - It adds a Start menu entry. *Start with Windows* is on by default.
 - When it finds the RayCue app starting with Windows, it offers to stop that (recommended: two apps fight over the D3).
-- Windows SmartScreen may warn because the installer is not code-signed: *More info → Run anyway*.
+- Windows SmartScreen may warn because the installer is not code-signed yet (code signing has been requested, see
+  [below](#code-signing-policy-and-privacy)): *More info → Run anyway*. Each release lists the installer's SHA-256.
 
 **Update.** From 0.9.5: *Settings → Updates → Download and install*, which checks the installer before running it.
 Or run the new installer by hand. Either way it closes the running app and keeps your settings, keys and galleries.
@@ -242,7 +271,8 @@ needed.
 6. Left panel: orientation, brightness, start screen. Everything about the app itself (language, start with Windows,
    updates, backups) is under the gear in the title bar.
 
-Settings are in `CyberAxonData\settings.json`, key pages in `CyberAxonData\profile.json`, galleries in `CyberAxonData\gallery`.
+Settings are in `CyberAxonData\settings.json`, key pages in `CyberAxonData\profile.json` (other profiles in
+`CyberAxonData\profiles`), galleries in `CyberAxonData\gallery`.
 
 **Log.** The app keeps a small log in `CyberAxonData\logs\cyberaxon.log`: start and exit, the D3 connecting and
 disconnecting, uploads, failed actions and unexpected errors. It never records passwords, typed text or picture names,
@@ -355,6 +385,7 @@ In [tools/](tools) (Python 3, `pip install -r tools/requirements.txt`; Wireshark
 | `decode_capture.py` | Turns a capture into a readable list of commands and replies, and saves the pictures and videos inside. |
 | `find_commands.py` | Names the official app's functions behind each command from its debug symbols. |
 | `hid_caps.py` | Prints a device's HID interfaces and report sizes (read-only). |
+| `check_firmware.py` | Reads the official firmware and update lists and says whether anything for the D3 or D5 is published. Never downloads or writes firmware; see [what to do if one appears](docs/protocol.md#if-a-d3-firmware-is-ever-published). |
 
 USB captures contain every device on your PC: keep them local, never attach them to issues.
 
@@ -368,18 +399,18 @@ dotnet test CyberAxonDesk.sln             # tests that need no D3 (tests/CyberAx
 cd CyberAxonDesk
 dotnet publish -c Release      # bin\Release\net9.0-windows\win-x64\publish\CyberAxonDesk.exe
 cd ..\installer
-& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" CyberAxonDesk.iss   # dist\CyberAxonDesk-Setup-<version>-beta.exe
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" CyberAxonDesk.iss   # dist\CyberAxonDesk-Setup-<version>.exe
 ```
 
 **Tests** (xUnit, in the test project only; the app has no dependencies) check what can be checked without the device:
 the protocol's byte layouts, the tap, long-press and swipe rules, the GIF video container, the OBS password answer,
-stored passwords, live keys, update checks, key backups, page copies and the action list (every icon exists in the
-font, every action is handled).
+stored passwords, live keys, update checks, key backups, pages and profiles, night hours, themes, that every text is
+translated in every language, and the action list (every icon exists in the font, every action is handled).
 
 **GitHub Actions.** Every push and pull request is built with warnings as errors and tested
-(`.github/workflows/build.yml`). A `beta-vX.Y.Z` tag builds the installer from that commit and attaches it to the
-release with its SHA-256 (`.github/workflows/release.yml`); it refuses a tag that does not match the app's and the
-installer's version.
+(`.github/workflows/build.yml`). A `vX.Y.Z` tag (`beta-vX.Y.Z` for the betas before 1.0.0) builds the installer from
+that commit and attaches it to the release with its SHA-256 (`.github/workflows/release.yml`); it refuses a tag that
+does not match the app's and the installer's version.
 
 The published exe is self-contained, single-file, **uncompressed and precompiled (ReadyToRun)**. That makes it larger
 but its window is ready in under a second, with no splash screen.
@@ -398,9 +429,9 @@ the window (or that dialog) to a PNG and quits. It never opens the D3, so it als
 | Pictures, GIF decoding, MJPEG `.mov` writer | `CyberAxonDesk/Media/` |
 | Tap, long-press and swipe rules | `CyberAxonDesk/Device/TouchTracker.cs` |
 | Keys, actions, live keys, icon rendering | `CyberAxonDesk/Keys/` |
-| Main window (split by area) and theme | `CyberAxonDesk/MainWindow.xaml(.cs)`, `MainWindow.Library.cs`, `MainWindow.Editor.cs`, `MainWindow.Media.cs`, `MainWindow.Live.cs`, `Theme.xaml` |
+| Main window (split by area) and themes | `CyberAxonDesk/MainWindow.xaml(.cs)`, `MainWindow.Library.cs`, `MainWindow.Editor.cs`, `MainWindow.Media.cs`, `MainWindow.Live.cs`, `Palette.xaml` (colours), `Theme.xaml` (styles), `Themes.cs` |
 | Settings and What's new windows | `CyberAxonDesk/SettingsWindow.xaml(.cs)`, `WhatsNewWindow.xaml(.cs)` |
-| Strings and release notes (Italian, English) | `CyberAxonDesk/L.cs` |
+| Strings and release notes (Italian, English) | `CyberAxonDesk/L.cs`; the other languages in `CyberAxonDesk/Lang/*.json`, keyed by the English text |
 | Settings, updates, log, open-app shortcut | `CyberAxonDesk/AppSettings.cs`, `UpdateCheck.cs`, `Log.cs`, `GlobalHotkey.cs` |
 | Tests | `tests/CyberAxonDesk.Tests/` |
 | Installer | `installer/CyberAxonDesk.iss` |
@@ -432,12 +463,35 @@ To share a change, push it to your fork and open a pull request.
 
 ## Contributing
 
-Reports are as welcome as code, above all from **D5 owners** and from anyone running a D3 on a different PC: this is a
-beta. See [CONTRIBUTING.md](CONTRIBUTING.md). The short version:
+Reports are as welcome as code, above all from **D5 owners**, from anyone running a D3 on a different PC, and from OBS
+and Discord users (those actions are still being tested). See [CONTRIBUTING.md](CONTRIBUTING.md). The short version:
 - Use the *Device test report* issue form.
 - Never attach raw USB captures.
 - Test device code on a device.
 - Record new device facts in `docs/protocol.md` with how they were verified.
+
+## Code signing policy and privacy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org): **requested, not granted yet**. Until it is, releases are not signed;
+each one lists its installer's SHA-256, and the app's own updater checks it before installing.
+
+- **What is signed**: only the installer and program built by this repository's GitHub Actions workflow
+  (`.github/workflows/release.yml`) from the tagged source, never a file built on a personal PC.
+- **Team roles**
+  - Committers and reviewers: [Max028](https://github.com/Max028) (owner). Changes from anyone else arrive as pull
+    requests and are reviewed before merging.
+  - Approvers: [Max028](https://github.com/Max028) approves each signing request by hand.
+- **Privacy**: this program will not transfer any information to other networked systems unless specifically requested
+  by the user or the person installing or operating it. In detail:
+  - *Update check* (Settings → Updates, on by default, can be turned off): at most once a day it asks GitHub's public
+    API for this repository's latest release. Nothing about you or your PC is sent beyond what any web request carries.
+  - *Weather key*: only if you add one, the city name you type is sent to [Open-Meteo](https://open-meteo.com) at most
+    every 15 minutes, while that key is on screen ([Open-Meteo's terms](https://open-meteo.com/en/terms)).
+  - *OBS keys* talk only to the OBS address you enter (normally this PC). *Website* and *Discord channel* keys open the
+    address you give them in your browser or in Discord.
+  - No telemetry, no analytics, no accounts. The log (`CyberAxonData\logs`) stays on your PC until you attach it to a
+    report yourself.
 
 ## Licence and notices
 

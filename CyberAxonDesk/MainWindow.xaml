@@ -35,9 +35,13 @@
                     ToolTip="{x:Static local:L.CloseToTray}" AutomationProperties.Name="{x:Static local:L.CloseToTray}"/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
-            <!-- RayCue wordmark (white, transparent ground) -->
-            <Image Source="Assets/raycue-wordmark.png" Height="15" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
-                   AutomationProperties.Name="RayCue"/>
+            <!-- RayCue wordmark: its shape (a white picture on a transparent ground) painted in the text colour, so it
+                 stays visible in the light theme too. 473 x 109 px, shown 15 px high. -->
+            <Rectangle Height="15" Width="65" Fill="{StaticResource Text}" AutomationProperties.Name="RayCue">
+                <Rectangle.OpacityMask>
+                    <ImageBrush ImageSource="Assets/raycue-wordmark.png" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Rectangle.OpacityMask>
+            </Rectangle>
         </StackPanel>
     </DockPanel>
 
@@ -61,7 +65,8 @@
                     </StackPanel>
 
                     <!-- Device drawing after the official app's, in its green. The 12 cells are the key grid of the touchscreen. -->
-                    <Viewbox Margin="-4,22,-4,0" Stretch="Uniform">
+                    <!-- The drawing and the grid are the real D3 seen from the front: never mirrored, even in Arabic. -->
+                    <Viewbox Margin="-4,22,-4,0" Stretch="Uniform" FlowDirection="LeftToRight">
                         <Grid x:Name="Device" Width="392" Height="182" RenderTransformOrigin="0.5,0.5">
                             <Grid.RenderTransform><RotateTransform x:Name="DeviceTurn" Angle="0"/></Grid.RenderTransform>
                             <Canvas>
@@ -104,7 +109,6 @@
                             </StackPanel>
                         </DockPanel>
                     </Border>
-                    <TextBlock x:Name="VersionText" Style="{StaticResource Hint}" FontSize="11"/>
                 </StackPanel>
 
                 <StackPanel Margin="0,22,0,0">
@@ -156,7 +160,7 @@
                 <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource Line}" Margin="0,0,0,18"/>
 
                 <!-- Message line shared by every page -->
-                <Border x:Name="Toast" DockPanel.Dock="Bottom" Visibility="Collapsed" Background="{StaticResource Raised}" CornerRadius="9"
+                <Border x:Name="Toast" DockPanel.Dock="Bottom" Visibility="Collapsed" Background="{StaticResource Inset}" CornerRadius="9"
                         BorderBrush="{StaticResource LineStrong}" BorderThickness="1" Padding="12,9" Margin="0,14,0,0">
                     <DockPanel>
                         <TextBlock x:Name="ToastGlyph" Style="{StaticResource Glyph}" Margin="0,0,10,0" Foreground="{StaticResource Neon}"/>
@@ -167,6 +171,18 @@
                 <Grid>
                     <!-- Keys -->
                     <DockPanel x:Name="KeysPage">
+                        <!-- Profile: each one has its own pages -->
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+                            <TextBlock Text="{x:Static local:L.ProfileLabel}" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <Button x:Name="ProfileButton" Style="{StaticResource GhostBtn}" Click="Profile_Click" ToolTip="{x:Static local:L.ProfileHint}"
+                                    AutomationProperties.Name="{x:Static local:L.ProfileLabel}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE77B;" Style="{StaticResource Glyph}" FontSize="12"/>
+                                    <TextBlock x:Name="ProfileText" Margin="7,0,6,0" MaxWidth="220" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                                    <TextBlock Text="&#xE70D;" Style="{StaticResource Glyph}" FontSize="9" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                 <Button Style="{StaticResource GhostBtn}" Click="AddPage_Click" ToolTip="{x:Static local:L.AddPage}">
@@ -197,14 +213,14 @@
 
                         <!-- Key editor. MaxHeight: long settings (OBS connection, multi-action steps) scroll inside instead of
                              shrinking the keys above. -->
-                        <Border x:Name="Inspector" DockPanel.Dock="Bottom" Background="{StaticResource Raised}" CornerRadius="12" Padding="18,16"
+                        <Border x:Name="Inspector" DockPanel.Dock="Bottom" Background="{StaticResource Inset}" CornerRadius="12" Padding="18,16"
                                 BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="0,16,0,0" MinHeight="150" MaxHeight="320">
                             <Grid>
                                 <TextBlock x:Name="InspectorEmpty" Style="{StaticResource Hint}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"
                                            TextAlignment="Center" Text="{x:Static local:L.SelectKeyHint}"/>
                                 <DockPanel x:Name="InspectorBody" Visibility="Collapsed">
                                     <!-- Preview and look -->
-                                    <StackPanel DockPanel.Dock="Left" Width="104" Margin="0,0,22,0">
+                                    <StackPanel DockPanel.Dock="Left" Width="124" Margin="0,0,18,0">
                                         <Border CornerRadius="14" Background="Black" Width="96" Height="96" HorizontalAlignment="Left">
                                             <Image x:Name="InspectorPreview" Width="96" Height="96" RenderOptions.BitmapScalingMode="HighQuality"/>
                                         </Border>
@@ -249,8 +265,8 @@
                         </Border>
 
                         <!-- The 12 keys, laid out like the device -->
-                        <Viewbox Stretch="Uniform" StretchDirection="Both" MaxHeight="420">
-                            <Border Background="#0B0B0C" CornerRadius="22" Padding="18" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                        <Viewbox Stretch="Uniform" StretchDirection="Both" MaxHeight="420" FlowDirection="LeftToRight">
+                            <Border Background="{StaticResource Screen}" CornerRadius="22" Padding="18" BorderBrush="{StaticResource Line}" BorderThickness="1">
                                 <UniformGrid x:Name="KeyGrid" Columns="4" Rows="3"/>
                             </Border>
                         </Viewbox>

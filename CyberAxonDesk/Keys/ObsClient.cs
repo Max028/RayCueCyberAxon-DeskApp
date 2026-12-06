@@ -25,24 +25,41 @@ public static class ObsClient
         catch (OperationCanceledException) { throw new ObsException(L.ObsUnreachable); }
     }
 
+    /// <summary>
+    /// Several requests over one connection (a RequestBatch), for the live keys' state polled every few seconds.
+    /// Returns each request's responseData in order, or null for one OBS refused (a source that is not there).
+    /// </summary>
+    public static async Task<List<JsonNode?>> Batch(string address, int port, string password, IReadOnlyList<(string Type, JsonObject? Data)> requests)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(Timeout);
+            using var ws = await Open(address, port, password, cts.Token);
+            var list = new JsonArray();
+            foreach (var (type, data) in requests)
+            {
+                var r = new JsonObject { ["requestType"] = type };
+                if (data != null) r["requestData"] = data.DeepClone();
+                list.Add(r);
+            }
+            var id = Guid.NewGuid().ToString("N");
+            await Send(ws, 8, new JsonObject { ["requestId"] = id, ["haltOnFailure"] = false, ["requests"] = list }, cts.Token);
+            while (await Receive(ws, cts.Token) is { } message)
+            {
+                if ((int?)message["op"] != 9 || (string?)message["d"]?["requestId"] != id) continue;
+                var results = message["d"]!["results"]!.AsArray();
+                try { await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None); } catch (WebSocketException) { }
+                return results.Select(r => (bool?)r?["requestStatus"]?["result"] == true ? r!["responseData"] : null).ToList();
+            }
+            throw new ObsException(L.ObsUnreachable);
+        }
+        catch (OperationCanceledException) { throw new ObsException(L.ObsUnreachable); }
+    }
+
     static async Task<JsonNode?> Exchange(string address, int port, string password, string requestType, JsonObject? data)
     {
         using var cts = new CancellationTokenSource(Timeout);
-        using var ws = new ClientWebSocket();
-        try { await ws.ConnectAsync(new Uri($"ws://{address}:{port}"), cts.Token); }
-        catch (WebSocketException) { throw new ObsException(L.ObsUnreachable); }
-
-        var hello = await Receive(ws, cts.Token) ?? throw new ObsException(L.ObsUnreachable);
-        var identify = new JsonObject { ["rpcVersion"] = 1 };
-        if (hello["d"]?["authentication"] is JsonObject auth)
-        {
-            if (password.Length == 0) throw new ObsException(L.ObsNeedsPassword);
-            identify["authentication"] = Answer(password, (string)auth["salt"]!, (string)auth["challenge"]!);
-        }
-        await Send(ws, 1, identify, cts.Token);
-        var identified = await Receive(ws, cts.Token);
-        if ((int?)identified?["op"] != 2) throw new ObsException(L.ObsWrongPassword); // OBS closes with 4009 on a bad password
-
+        using var ws = await Open(address, port, password, cts.Token);
         var id = Guid.NewGuid().ToString("N");
         var request = new JsonObject { ["requestType"] = requestType, ["requestId"] = id };
         if (data != null) request["requestData"] = data;
@@ -56,6 +73,35 @@ public static class ObsClient
             return message["d"]!["responseData"];
         }
         throw new ObsException(L.ObsUnreachable);
+    }
+
+    /// <summary>Connects and identifies (answering OBS's password challenge when it sets one).</summary>
+    static async Task<ClientWebSocket> Open(string address, int port, string password, CancellationToken ct)
+    {
+        var ws = new ClientWebSocket();
+        try
+        {
+            await Handshake(ws, address, port, password, ct);
+            return ws;
+        }
+        catch { ws.Dispose(); throw; }
+    }
+
+    static async Task Handshake(ClientWebSocket ws, string address, int port, string password, CancellationToken ct)
+    {
+        try { await ws.ConnectAsync(new Uri($"ws://{address}:{port}"), ct); }
+        catch (WebSocketException) { throw new ObsException(L.ObsUnreachable); }
+
+        var hello = await Receive(ws, ct) ?? throw new ObsException(L.ObsUnreachable);
+        var identify = new JsonObject { ["rpcVersion"] = 1 };
+        if (hello["d"]?["authentication"] is JsonObject auth)
+        {
+            if (password.Length == 0) throw new ObsException(L.ObsNeedsPassword);
+            identify["authentication"] = Answer(password, (string)auth["salt"]!, (string)auth["challenge"]!);
+        }
+        await Send(ws, 1, identify, ct);
+        var identified = await Receive(ws, ct);
+        if ((int?)identified?["op"] != 2) throw new ObsException(L.ObsWrongPassword); // OBS closes with 4009 on a bad password
     }
 
     /// <summary>The protocol's answer: base64(sha256(base64(sha256(password + salt)) + challenge)).</summary>

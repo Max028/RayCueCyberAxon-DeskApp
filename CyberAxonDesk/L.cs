@@ -12,20 +12,53 @@ public static class L
     // Must stay first: static fields initialise in textual order.
     static readonly int Lang = Detect();
 
+    // Then the translation for languages other than Italian and English (Lang/<code>.json, embedded), keyed by the English text.
+    static readonly IReadOnlyDictionary<string, string>? Table = LoadTable(AppSettings.Languages[Lang]);
+
     static int Detect()
     {
         var forced = Environment.GetCommandLineArgs()
             .FirstOrDefault(a => a.StartsWith("--lang=", StringComparison.OrdinalIgnoreCase))?[7..];
         var chosen = AppSettings.Load().Language;
-        var code = (forced ?? (chosen.Length > 0 ? chosen : CultureInfo.CurrentUICulture.TwoLetterISOLanguageName)).ToLowerInvariant();
-        int index = Array.IndexOf(AppSettings.Languages, code);
+        var code = forced ?? (chosen.Length > 0 ? chosen : SystemCode(CultureInfo.CurrentUICulture));
+        int index = Array.FindIndex(AppSettings.Languages, l => l.Equals(code, StringComparison.OrdinalIgnoreCase));
         return index < 0 ? 1 : index;
     }
 
+    /// <summary>The app's code for a Windows display language: two letters, except Chinese, which has two scripts.</summary>
+    public static string SystemCode(CultureInfo culture)
+    {
+        if (culture.TwoLetterISOLanguageName != "zh") return culture.TwoLetterISOLanguageName;
+        bool traditional = culture.Name.Contains("Hant", StringComparison.OrdinalIgnoreCase) || culture.Name is "zh-TW" or "zh-HK" or "zh-MO";
+        return traditional ? "zh-Hant" : "zh-Hans";
+    }
+
+    /// <summary>Lang/xx.json, embedded in the exe: { "English text": "translation" }. Missing entries stay in English.</summary>
+    public static IReadOnlyDictionary<string, string>? LoadTable(string code)
+    {
+        if (code is "it" or "en") return null;
+        using var stream = typeof(L).Assembly.GetManifestResourceStream($"Lang.{code}.json");
+        return stream == null ? null : System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(stream);
+    }
+
     public static string Code => AppSettings.Languages[Lang];
-    static string T(string it, string en) => Lang == 0 ? it : en;
-    public static readonly string Ietf = T("it-IT", "en-US");
-    public static string F(string format, params object[] args) => string.Format(CultureInfo.CurrentCulture, format, args);
+    static string T(string it, string en) => Lang == 0 ? it : Lang == 1 ? en : Table?.GetValueOrDefault(en) ?? en;
+    public static string Ietf => Code switch { "it" => "it-IT", "en" => "en-US", "zh-Hans" => "zh-CN", "zh-Hant" => "zh-TW", "pt" => "pt-BR", "ar" => "ar-SA", "ja" => "ja-JP", "ko" => "ko-KR", var c => c };
+    /// <summary>Arabic is written right to left: the windows mirror their layout.</summary>
+    public static bool RightToLeft => Code == "ar";
+
+    /// <summary>Each language's own name, as the language menu shows it.</summary>
+    public static string NativeName(string code) => code switch
+    {
+        "it" => "Italiano", "en" => "English", "de" => "Deutsch", "es" => "Español", "fr" => "Français", "pt" => "Português",
+        "pl" => "Polski", "ru" => "Русский", "ja" => "日本語", "ko" => "한국어", "zh-Hans" => "简体中文", "zh-Hant" => "繁體中文", "ar" => "العربية",
+        _ => code,
+    };
+    /// <summary>Fills a string's {0}…, with numbers and dates written as in the app's language (not Windows').</summary>
+    public static string F(string format, params object[] args) => string.Format(Culture, format, args);
+
+    /// <summary>The app's language as a culture, for numbers ("1.5 s" in English, "1,5 s" in Italian).</summary>
+    public static CultureInfo Culture => CultureInfo.GetCultureInfo(Ietf);
 
     // ---- window ----------------------------------------------------------------------------------
     public static readonly string Minimize = T("Riduci a icona", "Minimize");
@@ -39,7 +72,6 @@ public static class L
     public static readonly string Close = T("Chiudi", "Close");
     public static readonly string CloseAndQuit = T("Chiudi ed esci", "Close and exit");
     public static readonly string RestartNow = T("Riavvia ora", "Restart now");
-    public static readonly string LanguageAfterRestart = T("La nuova lingua si applica al riavvio dell'app.", "The new language applies when the app restarts.");
     public static readonly string StartAndClose = T("Avvio e chiusura", "Start and close");
     public static readonly string CloseToTrayTitle = T("Chiudendo la finestra resta attiva", "Keep running when the window closes");
     public static readonly string CloseToTrayHint = T("Resta nell'area di notifica e i tasti del D3 continuano a funzionare. Disattivato: chiudere la finestra chiude l'app (lo schermo del D3 resta acceso).",
@@ -51,19 +83,19 @@ public static class L
     public static readonly string CheckNow = T("Controlla ora", "Check now");
     public static readonly string Checking = T("Controllo in corso…", "Checking…");
     public static readonly string OpenDownloadPage = T("Apri la pagina di download", "Open the download page");
-    public static readonly string UpdateAvailable = T("È disponibile CyberAxon Desk beta {0}. «Scarica e installa» la scarica da GitHub, controlla che sia il file pubblicato (SHA-256) e la installa: impostazioni e tasti restano, l'app si riapre da sola.",
-                                                      "CyberAxon Desk beta {0} is out. \"Download and install\" gets it from GitHub, checks it is the published file (SHA-256) and installs it: settings and keys stay, the app reopens by itself.");
-    public static readonly string UpdateAvailablePageOnly = T("È disponibile CyberAxon Desk beta {0}. Scarica l'installer dalla pagina e avvialo: mantiene impostazioni e tasti.",
-                                                              "CyberAxon Desk beta {0} is out. Download the installer from the page and run it: it keeps your settings and keys.");
+    public static readonly string UpdateAvailable = T("È disponibile CyberAxon Desk {0}. «Scarica e installa» la scarica da GitHub, controlla che sia il file pubblicato (SHA-256) e la installa: impostazioni e tasti restano, l'app si riapre da sola.",
+                                                      "CyberAxon Desk {0} is out. \"Download and install\" gets it from GitHub, checks it is the published file (SHA-256) and installs it: settings and keys stay, the app reopens by itself.");
+    public static readonly string UpdateAvailablePageOnly = T("È disponibile CyberAxon Desk {0}. Scarica l'installer dalla pagina e avvialo: mantiene impostazioni e tasti.",
+                                                              "CyberAxon Desk {0} is out. Download the installer from the page and run it: it keeps your settings and keys.");
     public static readonly string DownloadAndInstall = T("Scarica e installa ({0:0.0} MB)", "Download and install ({0:0.0} MB)");
     public static readonly string WhatsNew = T("Novità", "What's new");
-    public static readonly string Downloading = T("Download della beta {0}…", "Downloading beta {0}…");
+    public static readonly string Downloading = T("Download della versione {0}…", "Downloading version {0}…");
     public static readonly string Installing = T("Verificata. Avvio dell'installazione: l'app si chiude e si riapre al termine.", "Verified. Starting the installer: the app closes and reopens when it is done.");
     public static readonly string UpdateFailed = T("Aggiornamento non riuscito: {0}", "Update failed: {0}");
-    public static readonly string UpToDate = T("Hai l'ultima versione (beta {0}). Ultimo controllo: {1}.", "You have the latest version (beta {0}). Last checked: {1}.");
+    public static readonly string UpToDate = T("Hai l'ultima versione ({0}). Ultimo controllo: {1}.", "You have the latest version ({0}). Last checked: {1}.");
     public static readonly string UpdateCheckFailed = T("Controllo non riuscito: GitHub non raggiungibile. Riprova più tardi.", "Check failed: GitHub could not be reached. Try again later.");
-    public static readonly string UpdateBalloon = T("È disponibile la beta {0}. Clicca per scaricarla e installarla dalle Impostazioni.",
-                                                    "Beta {0} is out. Click to download and install it from Settings.");
+    public static readonly string UpdateBalloon = T("È disponibile la versione {0}. Clicca per scaricarla e installarla dalle Impostazioni.",
+                                                    "Version {0} is out. Click to download and install it from Settings.");
     public static readonly string DataAndLog = T("Dati e log", "Data and log");
     public static readonly string OpenDataFolder = T("Apri la cartella dei dati", "Open the data folder");
     public static readonly string LogHint = T("Il log registra cosa fanno l'app e il D3, senza password né testi scritti: allegalo alle segnalazioni dei problemi.",
@@ -83,7 +115,7 @@ public static class L
                                                 "Unofficial, open-source app (MIT licence) for the RayCue CyberAxon D3. Not affiliated with RayCue or Mirabox.");
     public static readonly string ReportProblem = T("Segnala un problema", "Report a problem");
     public static readonly string ReleaseNotes = T("Novità delle versioni", "Release notes");
-    public static readonly string VersionLine = T("CyberAxon Desk beta {0}", "CyberAxon Desk beta {0}");
+    public static readonly string VersionLine = T("CyberAxon Desk {0}", "CyberAxon Desk {0}");
 
     // ---- device ----------------------------------------------------------------------------------
     public static readonly string Connected = T("Collegato", "Connected");
@@ -163,7 +195,6 @@ public static class L
         "The D3 keeps three screensavers in its memory: on the device you move between them with a swipe. Any picture will do: it is cropped to 320 × 240 and turned for you.");
     public static readonly string ScreensaverN = T("Salvaschermo {0}", "Screensaver {0}");
     public static readonly string SaverUnknown = T("Nessuna anteprima: il D3 non permette di rileggere le immagini che ha in memoria", "No preview: the D3 cannot send back the pictures in its memory");
-    public static readonly string Replace = T("Sostituisci…", "Replace…");
     public static readonly string Gallery = T("GALLERIA", "GALLERY");
     public static readonly string SaverGalleryHint = T("Clicca un'immagine per inviarla al salvaschermo {0} (selezionato)", "Click a picture to send it to screensaver {0} (selected)");
     public static readonly string GifGalleryHint = T("Clicca una GIF per inviarla al D3", "Click a GIF to send it to the D3");
@@ -182,7 +213,6 @@ public static class L
     public static readonly string GifUnknown = T("Nessuna anteprima: il D3 non permette di rileggere l'animazione che ha in memoria.", "No preview: the D3 cannot send back the animation in its memory.");
     public static readonly string GifInfoLine = T("{0} fotogrammi · {1:0.0} s per ciclo", "{0} frames · {1:0.0} s per loop");
     public static readonly string DropGif = T("Trascina qui una GIF", "Drop a GIF here");
-    public static readonly string ReplaceGif = T("Sostituisci GIF…", "Replace GIF…");
     public static readonly string Converting = T("Conversione…", "Converting…");
     public static readonly string Sending = T("Invio: {0} fotogrammi, {1:0.0} s, {2} KB…", "Sending: {0} frames, {1:0.0} s, {2} KB…");
     public static readonly string GifRestarting = T("Ricevuta. Il D3 si riavvia qualche secondo per caricarla.", "Received. The D3 restarts for a few seconds to load it.");
@@ -250,8 +280,8 @@ public static class L
 
     // Long press, live keys, folders (Back), more OBS
     public static readonly string LongPressTitle = T("Pressione lunga", "Long press");
-    public static readonly string LongPressHint = T("Tenendo premuto il tasto sul D3 per mezzo secondo parte questa azione invece di quella normale.",
-                                                    "Holding the key on the D3 for half a second runs this action instead of the normal one.");
+    public static readonly string LongPressHint = T("Tenendo premuto il tasto sul D3 per {0:0.0} s parte questa azione invece di quella normale (il tempo si cambia nelle Impostazioni).",
+                                                    "Holding the key on the D3 for {0:0.0} s runs this action instead of the normal one (the time is set in Settings).");
     public static readonly string AddLongPress = T("Aggiungi un'azione", "Add an action");
     public static readonly string ActPageBack = T("Indietro (pagina precedente)", "Back (previous page)");
     public static readonly string CatLive = T("Tasti dinamici", "Live keys");
@@ -422,28 +452,173 @@ public static class L
                                                    "The app's settings go back to how they were at first start: language, brightness, start screen, OBS, shortcut, updates. Keys, pictures and starting with Windows stay. The app restarts.");
     public static readonly string WhatsNewIn = T("Novità della versione {0}", "What's new in version {0}");
 
-    /// <summary>What a version changed, shown once after the update (WhatsNewWindow). Empty for versions without notes.</summary>
+    /// <summary>What a version changed (WhatsNewWindow shows every version since the one last opened). Empty for versions without notes.</summary>
     public static IReadOnlyList<string> NotesFor(Version v) => v.ToString(3) switch
     {
-        "0.9.5" =>
+        "1.0.0" =>
         [
-            T("Impostazioni: lingua, avvio con Windows, aggiornamenti da scaricare e installare con un clic, esportazione e importazione dei tasti, scorciatoia per aprire l'app, ripristino.",
-              "Settings: language, start with Windows, updates downloaded and installed with one click, export and import of keys, a shortcut to open the app, reset."),
-            T("Tasti che si aggiornano da soli: orologio, ora nel mondo, cronometro, timer, conto alla rovescia, numero di pagina, registrazione e diretta di OBS.",
-              "Keys that update themselves: clock, world time, stopwatch, timer, countdown, page number, OBS recording and streaming."),
-            T("Pressione prolungata con una seconda azione, e il volume che continua a cambiare finché tieni premuto.",
-              "Long press with a second action, and volume that keeps changing while you hold the key."),
-            T("Pagine come cartelle con «Indietro», una pagina per programma, pagine da duplicare e spostare; tasti da copiare, incollare e trascinare.",
-              "Pages as folders with \"Back\", a page per program, pages to duplicate and move; keys to copy, paste and drag."),
-            T("Nuove azioni: OBS (sorgenti, filtri, media, studio mode…), luminosità del D3, volume di un programma, ferma i suoni, Discord push-to-talk, carosello.",
-              "New actions: OBS (sources, filters, media, studio mode…), D3 brightness, a program's volume, stop sounds, Discord push-to-talk, carousel."),
-            T("Lo schermo del D3 si spegne quando blocchi il PC e si riaccende allo sblocco, dove l'avevi lasciato.",
-              "The D3's screen turns off when you lock the PC and comes back on at unlock, where you left it."),
-            T("Un registro per le segnalazioni di problemi (Impostazioni → Dati e registro).", "A log for problem reports (Settings → Data and log)."),
+            T("Prima versione stabile: tutto quello delle versioni di prova, rivisto e ripulito. Il numero di versione ora è nelle Impostazioni → Informazioni.",
+              "First stable version: everything from the test versions, reviewed and tidied up. The version number is now in Settings → About."),
+            T("Le azioni di OBS e Discord sono ancora in prova e in qualche caso potrebbero non funzionare: segnalalo da Impostazioni → Segnala un problema.",
+              "The OBS and Discord actions are still being tested and may not work in every case: report it from Settings → Report a problem."),
+        ],
+        "0.9.8" =>
+        [
+            T("Discord: push-to-mute, rilevamento vocale, modalità streamer, overlay e un tasto che apre un canale o una chat.",
+              "Discord: push-to-mute, voice activity, streamer mode, overlay and a key that opens a channel or chat."),
+            T("Profili completi: più insiemi di pagine (Lavoro, Gioco…), da cambiare dalla finestra o con un tasto.",
+              "Full profiles: several sets of pages (Work, Games…), switched from the window or with a key."),
+            T("Luminosità di notte a orari, e durata della pressione lunga da scegliere nelle Impostazioni.",
+              "Night brightness on a schedule, and the long-press time to choose in Settings."),
+            T("Temi: scuro, chiaro (non bianco) e vetro scuro o chiaro, sfocato come il guscio trasparente del D3 (Windows 11).",
+              "Themes: dark, light (not white) and dark or light glass, blurred like the D3's clear case (Windows 11)."),
+        ],
+        "0.9.7" =>
+        [
+            T("Lo schermo del D3 può spegnersi dopo alcuni minuti senza usare il PC, e si riaccende al primo uso o al primo tocco.",
+              "The D3's screen can turn off after some minutes without using the PC, and comes back at the first use or touch."),
+            T("OBS: un tasto sceglie la transizione; sorgenti, filtri, audio, studio mode, camera virtuale e replay mostrano sul tasto se sono attivi.",
+              "OBS: a key chooses the transition; sources, filters, sound, studio mode, virtual camera and replay buffer show on their key whether they are on."),
+            T("Nuovo tasto «In riproduzione»: titolo e copertina di ciò che suona su Windows; un tocco mette in pausa o riprende.",
+              "New \"Now playing\" key: title and cover of what plays in Windows; a tap pauses or resumes it."),
+        ],
+        "0.9.6" =>
+        [
+            T("Aspetto dei tasti: colore del tasto, colore di icona e testo, testo piccolo, normale o grande.",
+              "Key look: key colour, icon and text colour, small, normal or large text."),
+            T("Una libreria di icone pronte, oltre alle immagini tue (Cambia icona → Icona dalla libreria).",
+              "A library of ready-made icons, besides your own pictures (Change icon → Icon from the library)."),
+            T("Nuovi tasti che si aggiornano da soli: uso di CPU e RAM e temperatura, note con promemoria, meteo di una città.",
+              "New keys that update themselves: CPU and RAM use and temperature, notes with reminders, the weather in a city."),
+            T("Il tasto del microfono diventa rosso quando il microfono è disattivato, anche se lo disattivi da un altro programma.",
+              "The microphone key turns red when the microphone is muted, also when another program mutes it."),
+            T("Altre lingue: tedesco, spagnolo, francese, portoghese, polacco, russo, giapponese, coreano, cinese e arabo.",
+              "More languages: German, Spanish, French, Portuguese, Polish, Russian, Japanese, Korean, Chinese and Arabic."),
         ],
         _ => [],
     };
 
+    /// <summary>The versions that have notes, oldest first.</summary>
+    public static readonly string[] NotedVersions = ["0.9.6", "0.9.7", "0.9.8", "1.0.0"];
+
+    /// <summary>
+    /// The notes of every version after <paramref name="lastSeen"/> up to <paramref name="current"/>, newest first:
+    /// someone coming from 0.9.5 sees what 0.9.6 and 0.9.7 brought too (they were never published on their own).
+    /// </summary>
+    public static List<string> NotesSince(string lastSeen, Version current)
+    {
+        var from = Version.TryParse(lastSeen, out var seen) ? seen : new Version(0, 0, 0);
+        return NotedVersions.Select(Version.Parse).Where(v => v > from && v <= current).OrderDescending().SelectMany(NotesFor).ToList();
+    }
+
+    // ---- key look and icon library (0.9.6) -------------------------------------------------------------
+    public static readonly string KeyLook = T("Aspetto", "Look");
+    public static readonly string LookBackground = T("Colore del tasto", "Key colour");
+    public static readonly string LookInk = T("Colore di icona e testo", "Icon and text colour");
+    public static readonly string LookTextSize = T("Dimensione del testo", "Text size");
+    public static readonly string LookDefault = T("Predefinito", "Default");
+    public static readonly string SizeSmall = T("Piccolo", "Small"), SizeNormal = T("Normale", "Normal"), SizeLarge = T("Grande", "Large");
+    public static readonly string IconFromLibrary = T("Icona dalla libreria…", "Icon from the library…");
+    public static readonly string IconFromFile = T("Immagine da un file…", "Picture from a file…");
+    public static readonly string IconsMedia = T("Media e audio", "Media and sound"), IconsPeople = T("Persone e messaggi", "People and messages"),
+                                  IconsComputer = T("Computer", "Computer"), IconsFiles = T("File e web", "Files and web"),
+                                  IconsTime = T("Tempo e luoghi", "Time and places"), IconsSymbols = T("Simboli", "Symbols");
+    // ---- more live keys (0.9.6) ------------------------------------------------------------------------
+    public static readonly string ActSystem = T("CPU, RAM e temperatura", "CPU, RAM and temperature");
+    public static readonly string ParamSystemShow = T("Mostra", "Show");
+    public static readonly string SystemCpu = T("Uso della CPU", "CPU use"), SystemRam = T("Uso della RAM", "RAM use"), SystemTemp = T("Temperatura", "Temperature");
+    public static readonly string SystemTempShort = T("TEMP", "TEMP");
+    public static readonly string SystemHint = T("La temperatura è quella che Windows riceve dalla scheda madre: su alcuni PC è fissa o manca, e il tasto mostra «--». Rosso da 90 in su.",
+                                                 "The temperature is the one Windows gets from the motherboard: on some PCs it is fixed or missing, and the key shows \"--\". Red from 90 up.");
+    public static readonly string ActNote = T("Nota o promemoria", "Note or reminder");
+    public static readonly string ParamNoteText = T("Testo", "Text");
+    public static readonly string ParamNoteTime = T("Promemoria (facoltativo)", "Reminder (optional)");
+    public static readonly string NoteTimeHint = T("18:30 per ogni giorno, oppure 2027-01-01 18:30 per una volta sola. All'ora giusta il tasto diventa rosso e suona; un tocco lo spegne.",
+                                                   "18:30 for every day, or 2027-01-01 18:30 for once. At that time the key turns red and rings; a tap stops it.");
+    public static readonly string ReminderDue = T("Promemoria: {0}", "Reminder: {0}");
+    public static readonly string ActWeather = T("Meteo", "Weather");
+    public static readonly string ParamCity = T("Città", "City");
+    public static readonly string ParamUnits = T("Unità", "Units");
+    public static readonly string WeatherHint = T("Dati di Open-Meteo, aggiornati ogni 15 minuti: viene inviato solo il nome della città. Scrivi la città come etichetta del tasto se ne usi più d'una.",
+                                                  "Data from Open-Meteo, updated every 15 minutes: only the city's name is sent. Put the city in the key's label if you use more than one.");
+    public static readonly string WeatherClear = T("Sereno", "Clear"), WeatherPartly = T("Variabile", "Partly cloudy"), WeatherCloudy = T("Nuvoloso", "Cloudy"),
+                                  WeatherFog = T("Nebbia", "Fog"), WeatherRain = T("Pioggia", "Rain"), WeatherSnow = T("Neve", "Snow"), WeatherStorm = T("Temporale", "Storm");
+    public static readonly string NoCityShort = T("CITTÀ?", "CITY?");
+    public static readonly string ErrNoCity = T("nessuna città indicata", "no city set");
+    public static readonly string ErrCityNotFound = T("città «{0}» non trovata", "city \"{0}\" not found");
+    public static readonly string ErrWeather = T("risposta del servizio meteo non valida", "the weather service gave no usable answer");
+    public static readonly string MicMutedShort = T("MUTO", "MUTED");
+    // ---- 0.9.7 ----------------------------------------------------------------------------------------
+    public static readonly string DarkIdleTitle = T("Spegni lo schermo del D3 se il PC non viene usato", "Turn the D3's screen off when the PC is not in use");
+    public static readonly string DarkIdleHint = T("Dopo questi minuti senza mouse né tastiera lo schermo del D3 si spegne. Si riaccende appena usi il PC o tocchi il D3: quel tocco serve solo a riaccenderlo.",
+                                                   "After these minutes without mouse or keyboard the D3's screen turns off. It comes back as soon as you use the PC or touch the D3: that touch only wakes it.");
+    public static readonly string Never = T("Mai", "Never");
+    public static readonly string AfterMinutes = T("Dopo {0} minuti", "After {0} minutes");
+    public static readonly string ActObsSetTransition = T("Scegli la transizione", "Choose the transition");
+    public static readonly string ParamObsTransition = T("Nome della transizione", "Transition name");
+    public static readonly string ObsTransitionHint = T("Come nell'elenco delle transizioni di OBS, per esempio «Dissolvenza» o «Taglio». Le scene cambieranno con quella.",
+                                                        "As in OBS's list of transitions, for example \"Fade\" or \"Cut\". Scenes will change with it.");
+    public static readonly string ObsStateHint = T("Il tasto diventa verde quando è attivo in OBS (rosso se l'audio è disattivato), mentre OBS è aperto.",
+                                                   "The key turns green while it is on in OBS (red when the sound is off), while OBS is open.");
+    public static readonly string ActNowPlaying = T("In riproduzione", "Now playing");
+    public static readonly string NowPlayingHint = T("Titolo e copertina di ciò che suona su Windows (Spotify, browser, lettori). Un tocco mette in pausa o riprende.",
+                                                     "Title and cover of what is playing in Windows (Spotify, browsers, players). A tap pauses or resumes it.");
+    public static readonly string ActDiscordPtm = T("Discord push-to-mute", "Discord push-to-mute");
+    public static readonly string DiscordPtmHint = T("Il microfono resta muto finché tieni il dito sul tasto. In Discord: Impostazioni utente → Tasti di scelta rapida → Aggiungi → «Push to Mute», con la stessa combinazione.",
+                                                     "The microphone stays muted while your finger rests on the key. In Discord: User Settings → Keybinds → Add a Keybind → \"Push to Mute\", with the same combination.");
+    public static readonly string ActDiscordVoiceActivity = T("Discord rilevamento vocale on/off", "Discord voice activity on/off");
+    public static readonly string DiscordVoiceActivityHint = T("Passa tra rilevamento vocale e push-to-talk. In Discord: Tasti di scelta rapida → Aggiungi → l'azione che attiva o disattiva la modalità rilevamento vocale, con la stessa combinazione.",
+                                                               "Switches between voice activity and push-to-talk. In Discord: Keybinds → Add a Keybind → the action that toggles voice activity mode, with the same combination.");
+    public static readonly string ActDiscordStreamer = T("Discord modalità streamer on/off", "Discord streamer mode on/off");
+    public static readonly string DiscordStreamerHint = T("In Discord: Tasti di scelta rapida → Aggiungi → «Attiva/disattiva modalità streamer», con la stessa combinazione.",
+                                                          "In Discord: Keybinds → Add a Keybind → \"Toggle Streamer Mode\", with the same combination.");
+    public static readonly string ActDiscordOverlay = T("Discord overlay on/off", "Discord overlay on/off");
+    public static readonly string DiscordOverlayHint = T("Mostra o nasconde l'overlay di Discord nei giochi. In Discord: Tasti di scelta rapida → Aggiungi → «Attiva/disattiva overlay», con la stessa combinazione.",
+                                                         "Shows or hides Discord's in-game overlay. In Discord: Keybinds → Add a Keybind → \"Toggle Overlay\", with the same combination.");
+    public static readonly string ActDiscordOverlayLock = T("Discord blocca/sblocca overlay", "Discord overlay lock");
+    public static readonly string DiscordOverlayLockHint = T("Blocca o sblocca l'overlay per cliccarci sopra. In Discord: Tasti di scelta rapida → Aggiungi → «Attiva/disattiva blocco overlay», con la stessa combinazione.",
+                                                             "Locks or unlocks the overlay to click on it. In Discord: Keybinds → Add a Keybind → \"Toggle Overlay Lock\", with the same combination.");
+    public static readonly string ActDiscordChannel = T("Discord apri canale o chat", "Discord open a channel or chat");
+    public static readonly string ParamDiscordLink = T("Link del canale", "Channel link");
+    public static readonly string DiscordChannelHint = T("In Discord: tasto destro sul canale o sulla chat → «Copia link», poi incollalo qui. Si apre nell'app di Discord.",
+                                                         "In Discord: right-click the channel or chat → \"Copy Link\", then paste it here. It opens in the Discord app.");
+    public static readonly string ErrDiscordLink = T("non è un link di un canale Discord", "not a Discord channel link");
+    public static readonly string KeysSection = T("Tasti", "Keys");
+    public static readonly string LongPressTime = T("Durata della pressione lunga", "Long-press time");
+    public static readonly string LongPressTimeHint = T("Quanto tenere il dito su un tasto del D3 perché parta la sua azione di pressione lunga. Più breve è più rapido, ma i tocchi lenti possono diventare pressioni lunghe.",
+                                                        "How long to keep a finger on a D3 key for its long-press action. Shorter is quicker, but slow taps may become long presses.");
+    public static readonly string Seconds = T("{0:0.0} s", "{0:0.0} s");
+    public static readonly string NightTitle = T("Luminosità di notte", "Night brightness");
+    public static readonly string NightHint = T("Nelle ore indicate il D3 usa una luminosità più bassa, poi torna a quella normale. In quelle ore lo slider e i tasti della luminosità cambiano quella notturna.",
+                                                "In these hours the D3 uses a lower brightness, then goes back to the normal one. Meanwhile the slider and the brightness keys change the night level.");
+    public static readonly string NightFromLabel = T("Dalle", "From"), NightToLabel = T("alle", "to");
+    public static readonly string NightLevel = T("Luminosità", "Brightness");
+    public static readonly string NightShort = T("notte", "night");
+    public static readonly string ErrTime = T("Scrivi un'ora come 22:00.", "Enter a time like 22:00.");
+    public static readonly string MainProfile = T("Principale", "Main");
+    public static readonly string ProfileLabel = T("Profilo", "Profile");
+    public static readonly string ProfileHint = T("Ogni profilo ha le sue pagine di tasti (per esempio Lavoro e Gioco). Si cambia da qui o con un tasto.",
+                                                  "Each profile has its own key pages (for example Work and Games). Switch here or with a key.");
+    public static readonly string NewProfile = T("Nuovo profilo…", "New profile…");
+    public static readonly string DuplicateProfile = T("Duplica questo profilo…", "Duplicate this profile…");
+    public static readonly string RenameProfile = T("Rinomina…", "Rename…");
+    public static readonly string DeleteProfile = T("Elimina questo profilo", "Delete this profile");
+    public static readonly string ConfirmDeleteProfile = T("Eliminare il profilo «{0}» con tutte le sue pagine?", "Delete the profile \"{0}\" and all its pages?");
+    public static readonly string ProfileName = T("Nome del profilo", "Profile name");
+    public static readonly string ProfileSwitched = T("Profilo: {0}", "Profile: {0}");
+    public static readonly string ActProfileSwitch = T("Passa a un profilo", "Switch to a profile");
+    public static readonly string ActProfileNext = T("Profilo successivo", "Next profile");
+    public static readonly string ErrNoProfile = T("nessun profilo scelto", "no profile chosen");
+    public static readonly string Ok = T("OK", "OK"), Cancel = T("Annulla", "Cancel");
+    public static readonly string ThemeTitle = T("Tema", "Theme");
+    public static readonly string ThemeDark = T("Scuro", "Dark"), ThemeLight = T("Chiaro", "Light"),
+                                  ThemeGlassDark = T("Vetro scuro", "Dark glass"), ThemeGlassLight = T("Vetro chiaro", "Light glass");
+    public static readonly string ThemeHint = T("Vetro: dietro i pannelli si intravede, sfocato, ciò che c'è sotto la finestra, come nel guscio trasparente del D3.",
+                                                "Glass: behind the panels you see, blurred, what is under the window, like the D3's clear case.");
+    public static readonly string NeedsWindows11 = T("serve Windows 11", "needs Windows 11");
+    public static readonly string AppliesAfterRestart = T("La modifica vale al riavvio dell'app.", "The change applies when the app restarts.");
+    public static readonly string TestingNotice = T("OBS e Discord sono ancora in prova: alcune azioni potrebbero non funzionare in ogni caso. Se qualcosa non va, segnalalo (Impostazioni → Segnala un problema).",
+                                                    "OBS and Discord are still being tested: some actions may not work in every case. If something goes wrong, please report it (Settings → Report a problem).");
     public static readonly string ActCarousel = T("Carosello", "Carousel");
     public static readonly string CarouselHint = T("Ogni pressione esegue lo stato successivo, in giro: 1, 2, 3, 1…", "Each press runs the next state, round and round: 1, 2, 3, 1…");
 

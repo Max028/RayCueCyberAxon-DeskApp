@@ -57,6 +57,9 @@ public sealed class D3Device : IDisposable
     public event Action<ScreenMode>? ModeChangedOnDevice;
 
     readonly TouchTracker _touch = new();
+
+    /// <summary>How long a finger must rest on a key for a long press (Settings).</summary>
+    public TimeSpan LongPress { get => _touch.LongPress; set => _touch.LongPress = value; }
     bool _startScreenShown;
 
     public D3Device(ScreenMode startMode)
@@ -261,7 +264,9 @@ public sealed class D3Device : IDisposable
     public Task SetBrightness(int percent)
     {
         Brightness = percent;
-        return _transport == null ? Task.CompletedTask : Run(_ => Send(D3Protocol.Brightness(percent)));
+        // While the screen is off (HAN) only remember it: what LIG does to a dark screen was never tried, and the wake
+        // sends the brightness anyway.
+        return _transport == null || ScreenOff ? Task.CompletedTask : Run(_ => Send(D3Protocol.Brightness(percent)));
     }
 
     public Task SetOrientation(bool portsLeft)

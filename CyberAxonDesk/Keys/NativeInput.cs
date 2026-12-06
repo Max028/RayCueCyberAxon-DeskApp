@@ -144,6 +144,32 @@ public static class NativeInput
 
     // ---- microphone mute (Core Audio) --------------------------------------------------------------
 
+    /// <summary>Whether the default recording device is muted (for the microphone key's face); null when there is none.</summary>
+    public static bool? MicrophoneMuted() => WithMicrophone(volume =>
+    {
+        Marshal.ThrowExceptionForHR(volume.GetMute(out bool muted));
+        return muted;
+    });
+
+    static bool? WithMicrophone(Func<IAudioEndpointVolume, bool> act)
+    {
+        var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+        try
+        {
+            if (enumerator.GetDefaultAudioEndpoint(1 /* eCapture */, 0 /* eConsole */, out var device) != 0) return null;
+            try
+            {
+                var iid = typeof(IAudioEndpointVolume).GUID;
+                Marshal.ThrowExceptionForHR(device.Activate(ref iid, 1 /* CLSCTX_INPROC */, IntPtr.Zero, out var o));
+                var volume = (IAudioEndpointVolume)o;
+                try { return act(volume); }
+                finally { Marshal.ReleaseComObject(volume); }
+            }
+            finally { Marshal.ReleaseComObject(device); }
+        }
+        finally { Marshal.ReleaseComObject(enumerator); }
+    }
+
     /// <summary>Toggles the mute of the default recording device; returns the new state, null when there is none.</summary>
     public static bool? ToggleMicrophone()
     {

@@ -2,7 +2,6 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnExplicitShutdown">
-    <Application.Resources>
-        <ResourceDictionary Source="Theme.xaml"/>
-    </Application.Resources>
+    <!-- Palette.xaml and Theme.xaml are loaded in code at start-up (Themes.Load), the palette of the chosen theme first:
+         the styles read their colours while Theme.xaml loads. -->
 </Application>

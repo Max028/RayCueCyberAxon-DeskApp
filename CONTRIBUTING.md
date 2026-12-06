@@ -10,7 +10,7 @@ paste the text output of `tools/decode_capture.py` instead.
 
 ## Report a bug
 
-The app is a beta. Use the **Bug report** form: version (bottom of the left panel), device, what you did and what the
+Use the **Bug report** form: version (*Settings → About*), device, what you did and what the
 app and the D3's screen did. Say whether the official RayCue app was running: two apps at once fight over the device.
 
 ## Add a model

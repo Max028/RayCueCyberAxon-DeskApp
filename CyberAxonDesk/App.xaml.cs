@@ -13,7 +13,7 @@ public partial class App : Application
 {
     const string InstanceName = "CyberAxonDesk.Instance";
     Mutex? _instance;
-    EventWaitHandle? _showSignal;
+    EventWaitHandle? _showSignal, _quitSignal;
     Forms.NotifyIcon? _tray;
     GlobalHotkey? _hotkey;
 
@@ -25,6 +25,9 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // The palette before any window: the styles read it once. --theme=… overrides it (screenshots of each theme).
+        var theme = e.Args.FirstOrDefault(a => a.StartsWith("--theme=", StringComparison.OrdinalIgnoreCase))?[8..] ?? AppSettings.Load().Theme;
+        Themes.Load(this, theme);
         // Rendering a screenshot or exporting a screensaver never opens the D3: it may run beside the app in use.
         if (e.Args.Any(a => a.StartsWith("--screenshot=", StringComparison.OrdinalIgnoreCase) || a.StartsWith("--export-saver=", StringComparison.OrdinalIgnoreCase)))
         {
@@ -47,6 +50,9 @@ public partial class App : Application
         AppSettings.MigrateStartup();
         _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, InstanceName + ".Show");
         new Thread(() => { while (_showSignal.WaitOne()) Dispatcher.BeginInvoke(ShowWindow); }) { IsBackground = true }.Start();
+        // Setup sets this to close a running copy before updating it, as tray → Exit would.
+        _quitSignal = new EventWaitHandle(false, EventResetMode.AutoReset, InstanceName + ".Quit");
+        new Thread(() => { if (_quitSignal.WaitOne()) Dispatcher.BeginInvoke(() => { Log.Info("Closed by Setup"); Quit(); }); }) { IsBackground = true }.Start();
 
         _window = new MainWindow();
         MainWindow = _window;

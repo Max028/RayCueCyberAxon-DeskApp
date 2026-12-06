@@ -111,12 +111,12 @@ remains possible later as an opt-in experiment; see *Possible next steps* below.
 | lyrics (MiraBox 1.0.0) | JavaScript | Lyrics display | 🧩 and a lyrics source |
 | musicalrhythm (MiraBox 1.0.0) | JavaScript | Spectrum 1–5 (图谱) | 🧩 audio spectrum on the keys |
 | MusicalRhythm (MiraBox 1.0.0) | HTML | MusicalRhythm | 🧩 |
-| Useful notes (HotSpot 1.0.2) | HTML | Remember things, Record to-do | 🧩 |
+| Useful notes (HotSpot 1.0.2) | HTML | Remember things, Record to-do | ✅ *Note or reminder* live key |
 | calendar / Calendar (HotSpot 2.0.0, two copies) | HTML | Today's date | ✅ *Clock* live key, date format |
 | DateTime (MiraBox 2.0.0) | HTML | Date and time | ✅ *Clock* live key |
 | Time (MiraBox 1.0.0) | HTML | Time, Stopwatch, Timer | ✅ live keys |
 | Time Options (HotSpot 2.0.1) | HTML | World time, Timer, Countdown | ✅ live keys (*World time*, *Timer*, *Countdown to a date*) |
-| Weather query (MiraBox 2.0.260818) | HTML | Weather for a city | 🧩 and a weather service |
+| Weather query (MiraBox 2.0.260818) | HTML | Weather for a city | ✅ *Weather* live key (Open-Meteo) |
 | Screensaver (MiraBox 1.0.260313) | HTML | Animated pictures across the keys | 🧩 (not the D3's own screensavers, which the app already handles) |
 | Eat Gold Coins, Water tank, Pigment mixing (MiraBox) | HTML | Small animations and games on the keys | 🧩 |
 
@@ -126,11 +126,19 @@ In order of usefulness for the D3, each independent of the others:
 
 Done in 0.9.5: the other OBS actions, folders (*Go to page* + *Back*), and live keys (clock, stopwatch, timer, page
 number, OBS recording/streaming state, world time, countdown to a date), brightness keys, stop sounds, Discord
-push-to-talk, carousel, and a program's own volume (up, down, mute: not in the official app). Live keys are one
-mechanism (`Keys/LiveKeys.cs`), so more of the 🧩 rows (weather, notes) are each a new face there; weather needs an
-online service.
+push-to-talk, carousel, and a program's own volume (up, down, mute: not in the official app).
+
+Done in 0.9.6: weather, notes with reminders, CPU/RAM/temperature and the microphone's state as live keys, each key's
+colours and text size, a library of ready-made icons, and the official app's 13 languages.
+
+Done in 0.9.8: Discord push-to-mute, voice activity, streamer mode, overlay and overlay lock (all through Discord's own
+keybinds) and a key that opens a channel or chat from its link.
+
+Done in 0.9.7: OBS's on/off keys show their state, a key chooses OBS's transition, and a "Now playing" key (title and
+cover from Windows' media session, which the official app has no plugin for). Live keys are one mechanism
+(`Keys/LiveKeys.cs`), so more of the 🧩 rows are each a new face there.
 
 Still open, each independent of the others:
 
-1. **Small additions**: PC sleep, UDP message, Discord voice-activation keybind.
+1. **Small additions**: UDP message. (PC sleep and shutdown keys were left out on purpose: too easy to press by mistake.)
 2. **Hosting Stream Dock/Elgato plugins** (opt-in, experimental): only if people ask for it, for the reasons above.

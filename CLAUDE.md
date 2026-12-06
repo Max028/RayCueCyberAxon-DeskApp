@@ -34,15 +34,15 @@ rarely answers over USB.
 | HID open/read/write (Win32, no packages), accepted IDs | `CyberAxonDesk/Device/D3Transport.cs` |
 | Connection, keep-alive, set-up, uploads, touch → tap | `CyberAxonDesk/Device/D3Device.cs` |
 | Images, GIF decoding, MJPEG .mov writer | `CyberAxonDesk/Media/` |
-| Key model, actions, rendering | `CyberAxonDesk/Keys/` (`ActionCatalog` lists them, `ActionRunner` runs them; OBS in `ObsClient`, sound devices in `AudioDevices`, one program's volume in `AppVolume`, live faces in `LiveKeys`, stored passwords in `Secret`) |
+| Key model, actions, rendering | `CyberAxonDesk/Keys/` (`ActionCatalog` lists them, `ActionRunner` runs them; OBS in `ObsClient`, sound devices in `AudioDevices`, one program's volume in `AppVolume`, live faces in `LiveKeys`, Windows' now-playing session in `NowPlaying` (WinRT by hand: vtable slots read from WinMetadata), CPU/RAM/temperature in `SystemStats`, weather in `Weather`, ready-made icons in `IconLibrary`, stored passwords in `Secret`) |
 | The official app's plugins vs ours, and what to add next | [docs/official-plugins.md](docs/official-plugins.md) |
-| UI | `CyberAxonDesk/MainWindow.xaml(.cs)` (start, device, grid with copy/paste/drag, pages), `MainWindow.Library.cs`, `MainWindow.Editor.cs`, `MainWindow.Media.cs` (screensavers, galleries, GIF), `MainWindow.Live.cs` (live keys, Back, page per program, dark when locked), `SettingsWindow.xaml(.cs)`, `WhatsNewWindow.xaml(.cs)` (once after an update; notes in `L.NotesFor`), `GlobalHotkey.cs` (shortcut to open the app), `Theme.xaml` |
-| Strings (Italian + English, `T(it, en)`) | `CyberAxonDesk/L.cs` — every visible string goes here |
+| UI | `CyberAxonDesk/MainWindow.xaml(.cs)` (start, device, grid with copy/paste/drag, pages), `MainWindow.Library.cs`, `MainWindow.Editor.cs`, `MainWindow.Media.cs` (screensavers, galleries, GIF), `MainWindow.Live.cs` (live keys, Back, page per program, dark when locked), `SettingsWindow.xaml(.cs)`, `WhatsNewWindow.xaml(.cs)` (once after an update; notes in `L.NotesFor`), `GlobalHotkey.cs` (shortcut to open the app), `Palette.xaml` (colours) + `Theme.xaml` (styles), loaded in code by `Themes.cs` with the chosen theme's colours first (styles read colours while loading) |
+| Strings (Italian + English, `T(it, en)`) | `CyberAxonDesk/L.cs` — every visible string goes here. The 11 other languages are `CyberAxonDesk/Lang/<code>.json`, keyed by the English text: a new or changed string needs its line in every file (`LanguageTests` fails otherwise) |
 | Settings (portable, next to the exe) | `CyberAxonDesk/AppSettings.cs` — `ExtraDevices` is the opt-in for untested models |
 | Installer (Inno Setup, per user) | `installer/CyberAxonDesk.iss` |
 | Log for bug reports (`CyberAxonData\logs`), unexpected-error handling | `CyberAxonDesk/Log.cs`, `App.xaml.cs` |
 | Tap/swipe rules | `CyberAxonDesk/Device/TouchTracker.cs` |
-| Tests, CI | `tests/CyberAxonDesk.Tests/`, `.github/workflows/` (release: tag `beta-vX.Y.Z` must equal the csproj and .iss versions) |
+| Tests, CI | `tests/CyberAxonDesk.Tests/`, `.github/workflows/` (release: tag `vX.Y.Z` must equal the csproj and .iss versions; `beta-vX.Y.Z` with `X.Y.Z-beta` for the old betas) |
 | Investigation tools | `tools/` (see docs/porting-a-new-model.md) |
 
 ## Build and check
