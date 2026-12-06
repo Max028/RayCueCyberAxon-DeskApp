@@ -242,7 +242,7 @@ repeat the work by hand or with an AI assistant:
 - It installs for your user only, **without administrator rights**, under `%LOCALAPPDATA%\Programs\CyberAxon Desk`.
 - It adds a Start menu entry. *Start with Windows* is on by default.
 - When it finds the RayCue app starting with Windows, it offers to stop that (recommended: two apps fight over the D3).
-- Windows SmartScreen may warn because the installer is not code-signed yet (code signing has been requested, see
+- Windows SmartScreen may warn because the installer is not code-signed (see
   [below](#code-signing-policy-and-privacy)): *More info → Run anyway*. Each release lists the installer's SHA-256.
 
 **Update.** From 0.9.5: *Settings → Updates → Download and install*, which checks the installer before running it.
@@ -472,9 +472,12 @@ and Discord users (those actions are still being tested). See [CONTRIBUTING.md](
 
 ## Code signing policy and privacy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
-[SignPath Foundation](https://signpath.org): **requested, not granted yet**. Until it is, releases are not signed;
-each one lists its installer's SHA-256, and the app's own updater checks it before installing.
+**Releases are not code-signed.** Free signing from the [SignPath Foundation](https://signpath.org) was requested in
+December 2026 and declined for now: the Foundation signs projects that already have wide public use, and this one is
+still new. It will be requested again later. Meanwhile each release lists its installer's SHA-256, and the app's own
+updater checks it before installing.
+
+The policy below is the one signing will follow once it is in place:
 
 - **What is signed**: only the installer and program built by this repository's GitHub Actions workflow
   (`.github/workflows/release.yml`) from the tagged source, never a file built on a personal PC.
